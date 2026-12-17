@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="733" viewBox="65 0 680 733">
+  <g id="high-chair">
+    <path id="chair-shell" fill="#54A2A7" d="M76 519 C77 430 129 400 192 398 C300 387 420 486 508 570 C559 618 609 667 609 697 C590 713 522 718 477 720 L271 720 C201 719 172 707 139 680 C106 655 77 580 76 519 Z" />
+    <path id="chair-cushion" fill="#FC7925" d="M110 492 C110 416 155 393 223 392 C334 384 425 435 461 527 C489 597 555 646 572 685 C552 697 510 700 476 700 L266 700 C204 699 175 675 153 640 C131 606 110 537 110 492 Z" />
+  </g>
+  <g id="torso">
+    <path id="shirt-and-far-sleeve" fill="#FAEEDA" d="M311 416 C346 403 407 401 438 422 C472 443 498 482 522 514 C555 527 583 539 598 558 C613 575 590 602 566 608 C535 607 507 597 484 586 L299 598 C260 589 242 555 245 500 C250 463 275 423 311 416 Z" />
+    <path id="overall-bib" fill="#FFB127" d="M254 437 C264 421 291 413 311 413 C328 423 342 452 350 483 C373 487 399 486 421 481 C421 454 413 430 403 415 C413 409 436 417 444 428 C458 446 460 483 466 508 L484 586 C466 610 337 616 268 608 C277 566 279 509 275 484 C272 458 262 441 254 437 Z" />
+    <path id="left-button" fill="#FAEEDA" d="M319 511 C319 501 327 493 337 493 C347 493 355 501 355 511 C355 521 347 529 337 529 C327 529 319 521 319 511 Z" />
+    <path id="right-button" fill="#FAEEDA" d="M425 507 C425 498 432 490 440 490 C448 490 455 498 455 507 C455 516 448 524 440 524 C432 524 425 516 425 507 Z" />
+    <path id="neck" fill="#FBB28D" d="M315 384 L406 386 L403 425 C401 442 341 445 313 413 Z" />
+    <path id="neck-shadow" fill="#FB8958" d="M315 401 C342 410 377 410 405 400 L405 413 C374 425 340 419 315 407 Z" />
+  </g>
+  <g id="head">
+    <path id="hair" fill="#7B402C" d="M218 369 C152 320 122 262 137 199 C151 131 214 71 281 52 C303 46 326 45 344 48 C341 37 331 28 323 25 C318 22 324 17 335 17 C363 16 393 36 400 62 C461 83 503 138 503 200 C504 240 486 276 464 314 C417 387 296 415 218 369 Z" />
+    <path id="face" fill="#FBB28D" d="M240 171 C304 179 379 157 409 113 C447 138 476 183 483 246 C494 240 507 251 514 263 C526 283 517 318 491 325 C476 379 421 409 361 410 C310 411 274 394 246 365 C222 384 192 372 179 351 C165 329 179 302 192 294 C199 289 210 289 219 292 C204 248 214 204 240 171 Z" />
+    <path id="ear-detail" fill="none" stroke="#FB8958" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M224 326 C217 315 203 318 198 324 C208 320 217 320 211 328 C204 339 216 350 228 345" />
+    <path id="far-ear-detail" fill="#FB8958" d="M488 270 C499 264 508 290 494 302 C494 292 493 281 488 270 Z" />
+    <path id="near-eyebrow" fill="none" stroke="#7B402C" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M259 221 C268 204 283 194 301 197" />
+    <path id="far-eyebrow" fill="none" stroke="#7B402C" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M407 178 C421 170 438 174 448 186" />
+    <path id="near-eye" fill="#51230F" d="M295 275 C295 265 301 257 308 257 C315 257 321 265 321 275 C321 285 315 293 308 293 C301 293 295 285 295 275 Z" />
+    <path id="far-eye" fill="#51230F" d="M419 251 C419 241 425 233 432 233 C439 233 445 241 445 251 C445 261 439 269 432 269 C425 269 419 261 419 251 Z" />
+    <path id="nose" fill="none" stroke="#7B402C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M375 278 C383 273 395 276 397 287 C398 296 390 303 381 301" />
+    <path id="smile" fill="#C94C32" d="M347 334 C344 328 348 323 354 325 C378 330 401 325 416 314 C422 310 426 313 425 319 C427 343 411 362 392 364 C372 366 355 356 347 334 Z" />
+  </g>
+  <g id="tray">
+    <path id="tray-rim" fill="#F9E3C4" d="M113 634 L727 626 C732 633 733 652 728 664 C715 688 661 694 614 698 C491 707 407 714 299 715 C233 716 187 698 139 683 C110 674 107 664 113 634 Z" />
+    <path id="tray-top" fill="#FAEED9" d="M113 634 C122 614 180 618 216 613 C356 607 480 593 566 594 C621 581 660 589 702 604 C720 610 730 618 728 628 C723 642 688 654 639 660 C514 673 378 683 282 682 C222 682 174 664 132 649 C120 645 113 640 113 634 Z" />
+  </g>
+  <g id="resting-hand">
+    <path id="far-hand" fill="#FBB28D" d="M546 583 C550 564 569 549 587 549 C610 550 640 570 647 588 C655 605 647 616 639 618 C629 626 619 626 613 622 C604 631 597 625 584 611 C581 623 570 625 561 616 C552 608 541 597 546 583 Z" />
+    <path id="far-finger-1" fill="none" stroke="#FB8958" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M571 593 C578 600 582 607 585 612" />
+    <path id="far-finger-2" fill="none" stroke="#FB8958" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M597 586 C605 598 611 609 611 619" />
+    <path id="far-finger-3" fill="none" stroke="#FB8958" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M614 583 C622 594 628 609 628 621" />
+    <path id="far-finger-4" fill="none" stroke="#FB8958" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M631 581 C637 590 643 604 642 614" />
+  </g>
+  <g id="raised-arm">
+    <path id="sleeve" fill="#FAEEDA" d="M245 432 C260 420 281 419 293 434 C308 453 306 487 293 507 C280 528 258 547 237 551 C210 555 187 539 188 515 C191 488 219 451 245 432 Z" />
+    <path id="sleeve-fold" fill="none" d="M204 503 C216 498 230 499 240 506" stroke="#F0D3AD" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+    <path id="forearm" fill="#FBB28D" d="M213 525 C209 509 223 486 238 473 L285 416 C297 400 299 385 310 372 C322 359 340 362 346 375 C349 386 341 398 332 408 L305 456 C294 480 272 519 248 536 C234 546 218 542 213 525 Z" />
+    <path id="elbow-fold" fill="none" d="M230 520 C237 518 245 513 250 506" stroke="#FB8958" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+  <g id="carrot-baton">
+    <path id="carrot-shape" fill="#FC7925" d="M311 374 L389 332 C397 327 404 330 407 337 C410 342 407 349 400 353 L322 395 C314 399 308 395 305 389 C302 383 305 377 311 374 Z" />
+    <path id="carrot-shading" fill="#E5671C" d="M306 387 C310 391 314 391 324 386 L405 342 C405 347 403 350 398 353 L321 395 C315 398 309 396 306 387 Z" />
+    <path id="carrot-highlight" fill="#FFAA52" d="M355 355 L392 335 C397 332 401 334 402 336 L359 360 Z" />
+  </g>
+  <g id="holding-hand" transform="translate(331 369) rotate(19) scale(.17) translate(-359 -234)">
+    <path id="grip-hand" fill="#FBB28D" d="M214 249 C249 212 232 194 263 146 C283 116 317 81 354 69 C394 57 425 65 446 98 C474 103 485 128 488 151 C509 160 522 185 517 211 C528 230 525 259 510 277 C494 296 473 302 452 306 C425 327 391 340 361 339 C342 354 322 381 306 396 C290 411 245 381 220 351 C200 326 184 296 196 276 C201 266 208 259 214 249 Z" />
+    <path id="grip-thumb-fold" fill="none" stroke="#DD7B5D" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M311 160 C337 156 376 162 397 183 C414 201 409 222 394 235 C378 248 359 250 342 240" />
+    <path id="grip-thumb-base" fill="none" stroke="#DD7B5D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M357 249 C356 261 353 270 349 278" />
+    <path id="grip-index-fold" fill="none" stroke="#DD7B5D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M348 158 C349 140 358 125 371 114" />
+    <path id="grip-first-knuckle" fill="none" stroke="#DD7B5D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M442 115 C441 139 424 172 400 185" />
+    <path id="grip-second-knuckle" fill="none" stroke="#DD7B5D" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M487 160 C478 193 457 221 434 234 C423 241 411 242 400 232" />
+    <path id="grip-third-knuckle" fill="none" stroke="#DD7B5D" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M511 220 C499 240 466 273 441 274 C421 275 410 261 416 243" />
+    <path id="grip-little-finger-fold" fill="none" stroke="#DD7B5D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M436 275 C427 287 438 301 452 305" />
+  </g>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="340" viewBox="0 0 390 340">
+<g id="head" transform="translate(14 20)">
+<g id="ears">
+<ellipse id="ear-left" cx="49" cy="183" rx="25" ry="29" fill="#FBB28D"/>
+<ellipse id="ear-right" cx="311" cy="183" rx="25" ry="29" fill="#FBB28D"/>
+</g>
+<path id="face" d="M56 111 C75 59 126 32 192 31 C260 29 302 63 315 108 C327 149 327 193 307 228 C284 266 242 288 184 289 C129 288 86 265 60 225 C39 188 38 151 56 111Z" fill="#FBB28D"/>
+<g id="ear-details">
+<path id="ear-fold-left" d="M33 181 Q45 172 51 187" fill="none" stroke="#CF7458" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="ear-fold-right" d="M327 181 Q315 172 310 187" fill="none" stroke="#CF7458" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path id="hair" d="M59 116 C67 70 103 41 156 35 C167 22 158 17 153 13 C169 8 188 15 192 27 C200 17 216 18 225 25 C216 28 212 33 213 36 C265 41 296 69 304 110 C275 86 238 74 206 77 C166 91 111 78 59 116Z" fill="#7B402C"/>
+<g id="facial-features" transform="translate(0 -20) rotate(-5 180 170)">
+<path id="brow-left" d="M102 144 Q121 132 141 141" fill="none" stroke="#7B402C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="brow-right" d="M216 141 Q234 132 253 144" fill="none" stroke="#7B402C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse id="eye-left" cx="124" cy="166" rx="8" ry="10" fill="#51230F"/>
+<ellipse id="eye-right" cx="235" cy="166" rx="8" ry="10" fill="#51230F"/>
+<path id="nose" d="M172 190 Q180 183 187 190 Q192 198 180 200" fill="none" stroke="#CF7458" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse id="cheek-left" cx="91" cy="207" rx="19" ry="12" fill="#F59A7A"/>
+<ellipse id="cheek-right" cx="264" cy="207" rx="19" ry="12" fill="#F59A7A"/>
+<path id="smile" d="M150 218 C165 226 196 228 211 216 C214 232 199 248 181 249 C165 247 154 236 150 218Z" fill="#8B3428"/>
+<path id="tongue" d="M164 242 Q177 227 198 243 Q182 251 164 242Z" fill="#E86F62"/>
+</g>
+</g>
+</svg>

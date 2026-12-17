@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="544" height="560" viewBox="0 0 544 560">
+<g id="floor-legs">
+<path id="far-bent-leg" d="M300 390 C342 384 378 410 376 440 Q374 466 345 474 L295 454Z" fill="#E4991F"/>
+<path id="near-bent-leg" d="M220 412 C190 423 180 454 194 480 C209 502 252 503 281 491 C306 493 330 484 348 471 C370 455 359 433 342 427 C302 419 285 419 254 414Z" fill="#FFB127"/>
+</g>
+<g id="torso">
+<path id="short-shirt" d="M232 312 C254 301 295 308 313 331 C334 357 333 383 334 411 C326 446 300 461 254 458 C214 456 195 439 198 405 C201 370 204 327 232 312Z" fill="#FAEEDA"/>
+<path id="romper" d="M241 310 L250 338 Q271 350 303 344 L304 320 Q319 330 321 349 C322 373 329 383 338 410 C339 435 313 456 277 462 C249 465 218 454 205 435 C195 421 198 383 211 356 Q226 329 241 310Z" fill="#FFB127"/>
+<ellipse id="button" cx="298" cy="352" rx="6" ry="6" fill="#FAEEDA"/>
+</g>
+<g id="arms">
+<path id="short-near-arm" d="M271 345 C288 339 303 353 313 377 L334 407 Q345 424 335 437 C325 449 308 444 296 435 C274 420 256 391 255 371 Q258 352 271 345Z" fill="#FBB28D"/>
+<path id="arm-crease" d="M276 399 Q286 393 294 401" fill="none" stroke="#CF7458" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<g id="near-hand" transform="translate(299 422) rotate(-5) scale(.85)">
+<path id="near-hand-palm" d="M12 34 C9 20 17 8 31 7 C41 2 58 7 65 16 C74 17 83 24 82 34 C82 43 75 46 69 44 C65 49 59 49 53 46 C48 51 41 50 34 46 C27 50 13 46 12 34Z" fill="#FBB28D"/>
+<path id="near-hand-finger-near" d="M32 31 Q39 37 40 46" fill="none" stroke="#CF7458" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="near-hand-finger-middle" d="M49 26 Q57 34 58 46" fill="none" stroke="#CF7458" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="near-hand-finger-far" d="M64 24 Q72 30 71 42" fill="none" stroke="#CF7458" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<g id="feet">
+<g id="far" transform="translate(333 439) scale(.82)">
+<path id="far-foot" d="M17 39 C12 29 16 15 27 10 C38 5 50 9 58 18 C70 16 83 20 87 27 C92 42 76 49 60 49 L35 50 C27 50 20 46 17 39Z" fill="#FBB28D"/>
+<path id="far-toe-fold" d="M66 27 Q71 31 72 37" fill="none" stroke="#CF7458" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="far-small-toe" d="M77 27 Q82 31 81 36" fill="none" stroke="#CF7458" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="near" transform="translate(276 479) scale(.95)">
+<path id="near-foot" d="M17 39 C12 29 16 15 27 10 C38 5 50 9 58 18 C70 16 83 20 87 27 C92 42 76 49 60 49 L35 50 C27 50 20 46 17 39Z" fill="#FBB28D"/>
+<path id="near-toe-fold" d="M66 27 Q71 31 72 37" fill="none" stroke="#CF7458" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="near-small-toe" d="M77 27 Q82 31 81 36" fill="none" stroke="#CF7458" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<g id="head" transform="translate(74 32) scale(1.04)">
+<g id="ears">
+<ellipse id="ear" cx="126" cy="187" rx="27" ry="30" fill="#FBB28D"/>
+</g>
+<path id="face" d="M79 104 C108 53 165 26 220 37 C270 43 301 74 309 115 C315 134 311 154 316 165 C320 174 336 180 335 189 C333 198 325 202 316 203 C322 211 320 218 311 223 C316 232 315 245 307 254 C290 277 239 282 197 276 C133 275 89 252 73 211 C61 178 64 136 79 104Z" fill="#FBB28D"/>
+<g id="ear-details">
+<path id="ear-fold" d="M111 184 C120 174 133 178 137 187 Q132 199 121 197" fill="none" stroke="#CF7458" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path id="hair" d="M82 103 C100 61 147 34 192 34 C196 27 191 18 182 13 C199 9 221 15 226 30 C230 25 241 22 250 26 L244 34 C278 40 298 64 305 95 C283 79 256 75 229 76 C178 87 141 78 82 103Z" fill="#7B402C"/>
+<g id="facial-features">
+<path id="brow" d="M249 133 Q261 127 272 133" fill="none" stroke="#7B402C" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse id="eye" cx="262" cy="154" rx="7.7" ry="9.6" fill="#51230F"/>
+<ellipse id="cheek" cx="262" cy="197" rx="20" ry="13" fill="#F59A7A"/>
+<path id="smile" d="M287 224 Q298 231 311 223" fill="none" stroke="#8B3428" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+</svg>

@@ -77,7 +77,9 @@ public struct StoreSubscription: Hashable, Sendable {
 
     /// Без связи с источником — ещё `Plus.offlineGrace` после `expiresAt`. Приостановленная доступа не даёт.
     public func isActive(_ now: Date) -> Bool {
-        issue != .hold && (expiresAt == nil || now < expiresAt!.addingTimeInterval(Plus.offlineGrace))
+        guard issue != .hold else { return false }
+        if source == "admin_test" { return expiresAt.map { now < $0 } ?? false }
+        return expiresAt == nil || now < expiresAt!.addingTimeInterval(Plus.offlineGrace)
     }
 }
 

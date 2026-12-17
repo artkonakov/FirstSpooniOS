@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="635" height="650" viewBox="0 0 635 650">
+<g id="chair">
+<path id="outer-chair" d="M104 317 C103 237 161 204 235 207 C326 208 398 247 447 315 C482 367 507 427 512 499 C517 560 478 601 410 619 C341 638 251 634 187 611 C131 593 104 547 101 487Z" fill="#54A2A7"/>
+<path id="inner-chair" d="M124 327 C124 258 174 229 236 231 C318 232 379 264 428 330 C464 379 485 435 488 494 C490 536 464 568 407 587 C345 603 265 601 205 582 C153 565 128 525 125 480Z" fill="#70B7BA"/>
+</g>
+<g id="torso">
+<path id="short-shirt" d="M264 298 C295 284 338 288 375 305 C411 321 435 350 448 388 C455 418 457 445 446 475 C428 507 380 520 326 519 C275 516 230 497 210 469 C196 446 201 391 212 359 C222 328 242 309 264 298Z" fill="#FAEEDA"/>
+<path id="romper" d="M239 310 Q251 300 265 298 Q277 306 290 339 Q322 349 345 338 L353 298 Q365 300 378 307 L394 360 Q429 392 428 455 C427 501 384 521 327 518 C266 514 226 494 221 461 C214 425 230 390 240 369Z" fill="#FFB127"/>
+<ellipse id="near-button" cx="277" cy="350" rx="7.6" ry="7.6" fill="#FAEEDA"/>
+<ellipse id="far-button" cx="368" cy="349" rx="7" ry="7" fill="#FAEEDA"/>
+</g>
+<g id="head" transform="translate(124 17) scale(1.08)">
+<g id="ears">
+<ellipse id="ear-near" cx="54" cy="188" rx="25" ry="30" fill="#FBB28D"/>
+</g>
+<path id="face" d="M58 120 C77 61 130 31 200 32 C263 32 310 63 324 112 C331 136 327 159 330 178 C337 213 319 242 290 260 C256 283 194 285 148 274 C97 262 60 238 49 202 C39 168 44 145 58 120Z" fill="#FBB28D"/>
+<g id="ear-details">
+<path id="ear-fold" d="M35 184 C45 176 53 178 58 190 C54 200 48 201 45 197" fill="none" stroke="#CF7458" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path id="hair" d="M65 107 C80 65 114 42 167 36 C178 26 169 18 164 15 C181 8 205 17 209 30 C215 20 228 17 240 21 C233 28 230 33 230 36 C274 42 308 66 317 100 C284 80 244 73 210 76 C166 89 110 79 65 107Z" fill="#7B402C"/>
+<g id="facial-features">
+<path id="brow-left" d="M115 144 Q135 129 156 138" fill="none" stroke="#7B402C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="brow-right" d="M238 132 Q254 122 273 130" fill="none" stroke="#7B402C" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse id="eye-left" cx="137" cy="164" rx="8" ry="10" fill="#51230F"/>
+<ellipse id="eye-right" cx="257" cy="153" rx="7.6" ry="9.4" fill="#51230F"/>
+<path id="nose" d="M209 181 C221 176 229 179 232 188 Q231 198 218 199" fill="none" stroke="#CF7458" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse id="cheek-left" cx="104" cy="207" rx="22" ry="13" fill="#F59A7A"/>
+<ellipse id="cheek-right" cx="285" cy="193" rx="18" ry="11" fill="#F59A7A"/>
+<path id="smile" d="M190 218 C208 221 231 217 245 205 C251 218 241 235 226 240 C212 247 195 234 190 218Z" fill="#8B3428"/>
+<path id="tongue" d="M202 234 Q215 220 237 233 Q220 245 202 234Z" fill="#E86F62"/>
+</g>
+</g>
+<g id="tray">
+<path id="tray-edge" d="M77 523 Q99 481 308 475 C393 470 519 477 575 500 Q610 515 596 548 C578 585 466 610 330 612 C209 614 108 596 85 568 Q68 549 77 523Z" fill="#F9E3C4"/>
+<path id="tray-top" d="M79 520 Q101 482 310 475 C395 470 519 477 575 500 Q603 514 594 533 C574 561 469 583 330 588 C217 590 113 573 88 551 Q74 541 79 520Z" fill="#FAEED9"/>
+</g>
+<g id="resting-arm">
+<path id="far-arm" d="M405 352 C425 350 444 370 452 395 L475 440 Q483 463 467 474 C447 482 433 463 422 446 C410 428 400 411 393 389 C386 370 390 357 405 352Z" fill="#FBB28D"/>
+<path id="far-arm-crease" d="M427 422 Q438 417 446 422" fill="none" stroke="#CF7458" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+<g id="resting-hand" transform="translate(431 445) rotate(12) scale(1.16)">
+<path id="resting-hand-palm" d="M12 34 C9 20 17 8 31 7 C41 2 58 7 65 16 C74 17 83 24 82 34 C82 43 75 46 69 44 C65 49 59 49 53 46 C48 51 41 50 34 46 C27 50 13 46 12 34Z" fill="#FBB28D"/>
+<path id="resting-hand-finger-near" d="M32 31 Q39 37 40 46" fill="none" stroke="#CF7458" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="resting-hand-finger-middle" d="M49 26 Q57 34 58 46" fill="none" stroke="#CF7458" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="resting-hand-finger-far" d="M64 24 Q72 30 71 42" fill="none" stroke="#CF7458" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<g id="raised-arm">
+<path id="near-sleeve" d="M228 325 C245 317 267 327 270 350 C281 373 266 409 245 426 C220 443 193 434 182 415 C171 394 190 347 228 325Z" fill="#FAEEDA"/>
+<path id="near-arm" d="M201 408 C203 385 228 369 249 349 L279 307 C288 293 304 281 321 289 C337 294 344 310 336 324 L314 364 C301 387 274 429 251 445 C229 461 206 450 201 432 Q197 421 201 408Z" fill="#FBB28D"/>
+<path id="near-arm-shadow" d="M207 435 C228 454 253 438 272 418 C262 437 245 451 229 453 Q211 452 207 435Z" fill="#EE936D"/>
+<path id="near-arm-crease" d="M221 414 Q233 412 239 403" fill="none" stroke="#CF7458" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="carrot-baton">
+<path id="baton" d="M295 323 Q285 317 291 306 Q293 303 298 299 L355 255 Q368 246 376 257 Q384 268 373 276 L311 324 Q301 331 295 323Z" fill="#FC7925"/>
+<path id="baton-side" d="M294 319 Q301 323 308 317 L377 265 Q378 272 373 276 L311 324 Q302 329 294 319Z" fill="#E7631C"/>
+<path id="baton-highlight" d="M339 274 L362 256" fill="none" stroke="#FFA44C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="holding-hand">
+<path id="palm" d="M281 312 C274 299 278 283 292 272 C300 264 314 263 322 270 C331 266 341 270 345 277 C351 278 357 286 357 293 C359 301 352 309 344 310 C342 321 330 326 319 322 C311 333 289 332 281 312Z" fill="#FBB28D"/>
+<path id="thumb" d="M295 308 C290 302 292 293 298 289 C309 283 326 283 334 290 C341 299 334 307 326 307 C317 304 309 303 304 309 C301 312 297 312 295 308Z" fill="#FBB28D"/>
+<path id="thumb-fold" d="M296 307 C294 299 298 295 305 292 Q319 286 329 292" fill="none" stroke="#CF7458" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="index-fold" d="M318 272 Q319 279 324 284" fill="none" stroke="#CF7458" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="finger-fold" d="M342 279 Q349 284 348 293" fill="none" stroke="#CF7458" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="wrist-fold" d="M290 320 Q301 321 306 316" fill="none" stroke="#CF7458" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

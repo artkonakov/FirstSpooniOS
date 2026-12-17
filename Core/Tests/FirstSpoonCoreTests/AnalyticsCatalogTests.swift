@@ -45,7 +45,7 @@ final class AnalyticsCatalogTests: XCTestCase {
         XCTAssertEqual(samples.map(\.name), AnalyticsEvent.allNames)
     }
 
-    /// Сверяем общий каталог и явно перечисляем платёжные события, которые пока есть только в Android.
+    /// Сверяем общий каталог и явно перечисляем события, которые пока есть только в Android.
     func testSharedNamesMatchAndroid() throws {
         let android = root.deletingLastPathComponent()
             .appendingPathComponent("FirstSpoon Android/app/src/main/java/com/firstspoon/app/core/analytics/AnalyticsEvent.kt")
@@ -53,9 +53,24 @@ final class AnalyticsCatalogTests: XCTestCase {
         let re = try NSRegularExpression(pattern: "AnalyticsEvent\\(\"([^\"]+)\"")
         let names = re.matches(in: source, range: NSRange(source.startIndex..., in: source))
             .map { String(source[Range($0.range(at: 1), in: source)!]) }
-        let androidOnlyBillingEvents = ["purchase_cancelled", "purchase_revenue", "restore_finished"]
-        XCTAssertEqual((AnalyticsEvent.allNames + androidOnlyBillingEvents).sorted(), names.sorted(),
-                       "общий каталог или список Android-событий покупок изменился")
+        let androidOnlyEvents = [
+            "COMPLETED_REGISTRATION", "MAIN_EVENT", "onboarding_option_saved", "recipe_meal_saved",
+            "purchase_cancelled", "purchase_revenue", "restore_finished", "feeding_handoff",
+            "readiness_opened", "readiness_step", "readiness_action",
+            "paywall_closed", "paywall_load_failed", "paywall_offer_selected",
+            "paywall_skipped", "trial_started", "test_plus_started",
+            "test_plus_expired", "premium_feature_used", "premium_feature_locked",
+            "first_entry_added", "second_feeding_day", "first_product_introduced",
+            "entry_form_opened", "entry_form_abandoned", "entry_save_failed",
+            "recommendation_shown", "recommendation_opened", "article_opened",
+            "article_read", "recipe_opened", "catalog_search",
+            "catalog_search_empty", "catalog_filter_used", "serving_guide_opened",
+            "notification_permission_result", "reminder_enabled", "reminder_sent_onboarding",
+            "reminder_opened_onboarding", "reminder_sent", "reminder_opened",
+            "login_code_requested", "login_code_failed", "login_code_resent",
+        ]
+        XCTAssertEqual((AnalyticsEvent.allNames + androidOnlyEvents).sorted(), names.sorted(),
+                       "общий каталог или список событий только для Android изменился")
     }
 
     func testTrackReachesTrackersWithParams() {

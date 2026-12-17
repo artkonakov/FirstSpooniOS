@@ -117,6 +117,9 @@ final class ApiClient: @unchecked Sendable {
         request.httpMethod = method
         request.timeoutInterval = 30
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if path == "auth/anonymous" || path == "auth/email" {
+            request.setValue("ios", forHTTPHeaderField: "X-Client-Platform")
+        }
         if path == "auth/email/verify" || path == "auth/refresh" {
             let device = await MainActor.run { UIDevice.current.model }
             request.setValue(device, forHTTPHeaderField: "X-Device-Name")

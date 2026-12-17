@@ -11,6 +11,14 @@ final class EntitlementTests: XCTestCase {
         StoreSubscription(productId: product, expiresAt: expires, source: store)
     }
 
+    func testAdminAccessDoesNotGetOfflineGrace() {
+        let grant = server(now, store: "admin_test")
+        XCTAssertTrue(grant.isActive(now - 1))
+        XCTAssertFalse(grant.isActive(now))
+        XCTAssertFalse(server(nil, store: "admin_test").isActive(now))
+        XCTAssertTrue(server(now).isActive(now))
+    }
+
     func testNoSubscriptionIsNotActive() {
         XCTAssertFalse(Entitlement.none.isActive(now))
         XCTAssertNil(Entitlement.none.current(now))

@@ -4,10 +4,21 @@
 трекеры — `FirstSpoon/Core/Analytics/`. Тест `AnalyticsCatalogTests` (`cd Core && swift test`) проверяет, что этот файл
 и каталог в коде совпадают. Тест также сверяет имена общих событий с Android (`core/analytics/AnalyticsEvent.kt`).
 
-**Ключ AppMetrica общий с Android** (одно приложение в консоли). Общие события используют одинаковые имена и параметры.
+**Ключ AppMetrica общий с Android** (одно приложение в консоли). Сравнивайте воронки по ОС и версии приложения.
 Платформа видна в разрезе «ОС». В Android RuStore Pay дополнительно отправляет `purchase_cancelled`,
 `purchase_revenue` (In-App Revenue) и `restore_finished`. События покупки Android также включают канал сборки
 в поле `store`. Интеграция StoreKit на iOS ещё не подключена.
+В Android после 0.7.0 (14) добавлены конверсии `COMPLETED_REGISTRATION` и `MAIN_EVENT`. На iOS их нет.
+В Android также есть итоговые варианты анкеты `onboarding_option_saved`, записи блюд `recipe_meal_saved` и поля meal и amount у проб. Серверные trial_converted, subscription_renewed и subscription_refunded относятся к платежам RuStore.
+Только Android отправляет `readiness_opened`, `readiness_step` и `readiness_action` для отдельного опросника.
+В пилоте Android также есть `feeding_handoff` для передачи рекомендаций другому взрослому.
+
+На iOS вопросы о готовности остаются частью онбординга. В обновлённом Android цели и начало прикорма
+входят в анкету, а проверка готовности открывается отдельно. Поэтому `onboarding_completed` на Android
+может содержать `readiness=pending`. Событие `ready_marked` на iOS фиксирует ручное подтверждение
+на главной, на Android — сохранение положительного результата. Сравнение количества этих событий
+между платформами не показывает долю готовых детей. Подробности в разделе «Общие отчёты» каталога Android
+`FirstSpoon Android/docs/analytics.md`.
 
 ## Как устроено
 
