@@ -54,9 +54,9 @@ struct AssistantRecommendationView: View {
                            onOpenProduct: { nav.open(.product($0)) }, onOther: { _ in }, snapshot: snapshot)
         if let id = turn.entryID {
             if app.diary.entries.contains(where: { $0.id == id }) {
-                Text(L.s("assistant_trial_saved"))
-                Button(L.s("assistant_open_trial")) { nav.open(.entry(entryId: id, productId: nil)) }
-            } else { Text(L.s("assistant_trial_deleted")) }
+                Text(L.s("assistant_trial_saved")).appText(.bodyMedium)
+                Button(L.s("assistant_open_trial")) { nav.open(.entry(entryId: id, productId: nil)) }.appText(.labelLarge)
+            } else { Text(L.s("assistant_trial_deleted")).appText(.bodyMedium) }
         } else if latest, let id = snapshot.current.productId {
             let trial = AssistantTrial(turn: turn.id, child: child, owner: owner, product: id, day: snapshot.day)
             switch snapshot.current {
@@ -64,7 +64,7 @@ struct AssistantRecommendationView: View {
                 if trial.matches(app) {
                     AppButton(L.s("product_record_try"), enabled: !waiting) { nav.open(.assistantTrial(trial)) }
                 } else if !blocked && app.recommendations.result != nil {
-                    Button(L.s("assistant_refresh_recommendation"), action: refresh).disabled(waiting)
+                    Button(L.s("assistant_refresh_recommendation"), action: refresh).disabled(waiting).appText(.labelLarge)
                 }
             default: EmptyView()
             }

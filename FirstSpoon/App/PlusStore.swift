@@ -58,8 +58,8 @@ struct PlusSheet: View {
             ScrollView {
                 VStack(spacing: 18) {
                     SharedArt(name: "onboarding_meals").frame(height: 92)
-                    Text(L.s("paywall_title")).font(AppFont.headlineSmall)
-                    Text(L.s("plus_web_description")).font(AppFont.bodyLarge)
+                    Text(L.s("paywall_title")).appText(.headlineMedium)
+                    Text(L.s("plus_web_description")).appText(.bodyLarge)
                     AppButton(L.s("plus_web_soon"), enabled: false) {}
                     if app.auth.isAnonymous {
                         AppButton(L.s("plus_web_login"), kind: .soft) {

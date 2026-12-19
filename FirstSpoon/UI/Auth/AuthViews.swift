@@ -104,18 +104,18 @@ struct AuthEmailView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 6) {
                         if fromChat && model.mode != .login {
-                            Text(L.s("assistant_email_title")).font(AppFont.headlineSmall)
+                            Text(L.s("assistant_email_title")).appText(.headlineSmall)
                                 .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                         }
                         Text(L.s(model.mode == .login ? "auth_subtitle" : fromChat ? "assistant_email_subtitle" : "link_subtitle"))
-                            .font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
+                            .appText(.bodyLarge).foregroundStyle(AppColors.inkMuted)
                     }
                     AppTextField(text: $model.email, placeholder: L.s("auth_email"), error: model.error,
                                  keyboard: .emailAddress, contentType: .emailAddress, capitalization: .never,
                                  onSubmit: submit)
                     if model.emailInUse, let onLoginInstead {
                         AppButton(L.s("link_login_instead"), kind: .soft, action: onLoginInstead)
-                        Text(L.s("link_login_instead_hint")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                        Text(L.s("link_login_instead_hint")).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
                     }
                 }
                 .padding(.horizontal, screenPadding)
@@ -141,7 +141,7 @@ struct AuthCodeView: View {
     var body: some View {
         ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    Text(L.s("auth_otp_subtitle", model.email)).font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
+                    Text(L.s("auth_otp_subtitle", model.email)).appText(.bodyLarge).foregroundStyle(AppColors.inkMuted)
                     AppTextField(text: $model.code, placeholder: L.s("auth_otp_code"), error: model.error,
                                  keyboard: .numberPad, contentType: .oneTimeCode, capitalization: .never)
                         .onChange(of: model.code) { _, v in
@@ -150,7 +150,7 @@ struct AuthCodeView: View {
                             if digits.count == 6 { Task { await model.submitCode() } }
                         }
                     if let info = model.info, model.error == nil {
-                        Text(info).font(AppFont.bodyMedium).foregroundStyle(AppColors.good)
+                        Text(info).appText(.bodyMedium).foregroundStyle(AppColors.good)
                     }
                     HStack {
                         TextLink(model.resendIn > 0 ? L.s("auth_resend_in", model.resendIn) : L.s("auth_resend"),

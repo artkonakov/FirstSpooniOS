@@ -12,7 +12,7 @@ struct AssistantHistory: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack {
-                Text(L.s("assistant_history")).font(AppFont.titleLarge)
+                Text(L.s("assistant_history")).appText(.titleLarge)
                 Spacer()
                 Button(action: close) {
                     Image("ic_close").frame(width: 44, height: 44).background(AppColors.surface, in: Circle())
@@ -26,10 +26,10 @@ struct AssistantHistory: View {
                             HStack(spacing: 4) {
                                 Button { select(chat) } label: {
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(chat.title).font(AppFont.titleSmall).lineLimit(2)
+                                        Text(chat.title).appText(.titleSmall).lineLimit(2)
                                         TimelineView(.periodic(from: .now, by: 15)) { context in
                                             Text(timestamp(chat.updatedAt, now: context.date))
-                                                .font(AppFont.bodySmall).foregroundStyle(AppColors.inkMuted)
+                                                .appText(.bodySmall).foregroundStyle(AppColors.inkMuted)
                                         }
                                     }
                                     .multilineTextAlignment(.leading)

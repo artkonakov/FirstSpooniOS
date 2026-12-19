@@ -70,17 +70,17 @@ struct PhotoPickerField: View {
                 let pickerLabel = L.s(draft.current == nil ? "photo_pick" : "photo_change")
                 PhotosPicker(selection: $item, matching: .images, photoLibrary: .shared()) {
                     Text(pickerLabel)
-                        .font(AppFont.labelLarge).foregroundStyle(AppColors.primary)
+                        .appText(.labelLarge).foregroundStyle(AppColors.primary)
                         .frame(minHeight: 44)
                 }
                 if draft.current != nil {
                     Button { draft.remove() } label: {
-                        Text(L.s("photo_remove")).font(AppFont.labelLarge).foregroundStyle(AppColors.alert).frame(minHeight: 44)
+                        Text(L.s("photo_remove")).appText(.labelLarge).foregroundStyle(AppColors.alert).frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
                 }
                 if failed {
-                    Text(L.s("photo_error")).font(AppFont.bodyMedium).foregroundStyle(AppColors.alert)
+                    Text(L.s("photo_error")).appText(.bodyMedium).foregroundStyle(AppColors.alert)
                 }
             }
             Spacer(minLength: 0)

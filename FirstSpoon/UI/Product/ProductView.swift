@@ -85,7 +85,7 @@ struct ProductView: View {
             HStack(spacing: 18) {
                 ProductThumb(productId: product.id, name: product.name, size: 72)
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(product.name).font(AppFont.headlineMedium).foregroundStyle(AppColors.ink)
+                    Text(product.name).appText(.headlineSmall).foregroundStyle(AppColors.ink)
                     ProductFacts(product: product, progress: progress, header: true)
                 }
             }
@@ -96,7 +96,7 @@ struct ProductView: View {
                         Text(L.s("product_allergy_warning",
                                  childName(child?.name ?? "", sex: child?.sex, case: .genitive, fallback: "child_name_fallback_gen"),
                                  childAllergies.joined(separator: ", ")))
-                            .font(AppFont.bodyLarge).foregroundStyle(AppColors.alert)
+                            .appText(.bodyLarge).foregroundStyle(AppColors.alert)
                     }
                 }
             }
@@ -114,7 +114,7 @@ struct ProductView: View {
             }
 
             SectionTitle(L.s("product_marks"))
-            Text(L.s("product_marks_hint")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+            Text(L.s("product_marks_hint")).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
             let useRows = availableWidth < tileWidth
             let markLayout = useRows ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
             markLayout {
@@ -134,7 +134,7 @@ struct ProductView: View {
 
             SectionTitle(L.s("product_tries"))
             if own.isEmpty {
-                Text(L.s("product_no_tries")).font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
+                Text(L.s("product_no_tries")).appText(.bodyLarge).foregroundStyle(AppColors.inkMuted)
             } else {
                 ForEach(own) { entry in TryRow(entry: entry) { nav.open(.entry(entryId: entry.id, productId: nil)) } }
             }
@@ -151,7 +151,7 @@ private struct InfoCard: View {
     var body: some View {
         AppCard(spacing: 8) {
             FieldLabel(title, inset: 0)
-            Text(text).font(AppFont.bodyLarge).foregroundStyle(AppColors.ink).fixedSize(horizontal: false, vertical: true)
+            Text(text).appText(.bodyLarge).foregroundStyle(AppColors.ink).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -165,7 +165,7 @@ private struct TryRow: View {
         AppCard(padding: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16), onTap: onTap) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(Labels.dayTitle(entry.date, withYear: false)).font(AppFont.titleMedium).foregroundStyle(AppColors.ink)
+                    Text(Labels.dayTitle(entry.date, withYear: false)).appText(.titleMedium).foregroundStyle(AppColors.ink)
                     EntryMetadata(text: meta.joined(separator: " · "), photos: entry.photos)
                 }
                 Spacer()

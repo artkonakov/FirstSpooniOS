@@ -48,7 +48,7 @@ struct MenuProgress: View {
                 ProductThumb(productId: group.image, name: group.name, size: 40)
                 VStack(spacing: 6) {
                     HStack {
-                        Text(group.name).font(AppFont.titleSmall)
+                        Text(group.name).appText(.titleSmall)
                         Spacer()
                         count
                     }
@@ -62,18 +62,19 @@ struct MenuProgress: View {
                     Spacer()
                     Chevron()
                 }
-                Text(group.name).font(AppFont.titleSmall).multilineTextAlignment(.leading)
+                Text(group.name).appText(.titleSmall).multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                let label = L.s("home_menu_group_progress", group.count, group.total)
-                (Text(String(group.count)).font(AppFont.titleLarge) +
-                    Text(String(label.dropFirst(String(group.count).count))).font(AppFont.bodyMedium).foregroundColor(AppColors.inkMuted))
+                HStack(alignment: .lastTextBaseline, spacing: 5) {
+                    Text(String(group.count)).appText(.headlineSmall)
+                    Text(L.s("home_progress_of", group.total)).appText(.bodySmall).foregroundStyle(AppColors.inkMuted)
+                }
                 bar
             }
         }
     }
     private var count: some View {
-        Text(L.s("home_menu_group_progress", group.count, group.total)).font(AppFont.bodyMedium)
+        Text(L.s("home_menu_group_progress", group.count, group.total)).appText(.bodySmall)
             .foregroundStyle(AppColors.inkMuted).fixedSize()
     }
     private var bar: some View {
@@ -96,10 +97,10 @@ struct DashboardProgress: View {
             HStack {
                 VStack(alignment: .leading) {
                     HStack(alignment: .lastTextBaseline, spacing: 6) {
-                        Text(String(known.count)).font(AppFont.displaySmall)
-                        Text(L.s("home_progress_of", FeedingRules.introductionGoal)).font(AppFont.titleMedium).foregroundStyle(AppColors.inkMuted)
+                        Text(String(known.count)).appText(.displaySmall)
+                        Text(L.s("home_progress_of", FeedingRules.introductionGoal)).appText(.bodyLarge).foregroundStyle(AppColors.inkMuted)
                     }
-                    Text(L.plural("home_menu_familiar", known.count)).font(AppFont.bodyMedium)
+                    Text(L.plural("home_menu_familiar", known.count)).appText(.bodyLarge)
                 }
                 Spacer()
                 Chevron()
@@ -115,7 +116,7 @@ struct DashboardProgress: View {
                     .mask(LinearGradient(colors: [.white.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom))
                     .accessibilityHidden(true)
                 Text(L.plural("home_menu_more_categories", groups.count - 3, groups.count - 3))
-                    .font(AppFont.labelLarge).foregroundStyle(AppColors.primary).frame(maxWidth: .infinity)
+                    .appText(.bodySmall).foregroundStyle(AppColors.primary).frame(maxWidth: .infinity)
             }
         }
     }

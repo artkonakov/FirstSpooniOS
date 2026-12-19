@@ -39,7 +39,7 @@ struct RecommendationCard: View {
                 FieldLabel(L.s(pending ? (tooEarly ? "rc_young" : "rc_zero") : "rc_wait"), inset: 0).padding(.bottom, 4)
                 Text(pending ? (tooEarly ? L.s("rc_young_hint") : L.s("rc_zero_hint", child?.name ?? L.s("default_child_name"))) :
                      L.s(tooEarly ? "rec_not_ready_too_early" : "rec_not_ready_skills"))
-                    .font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
+                    .appText(.bodyLarge).foregroundStyle(AppColors.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
                 if let onMarkReady {
                     AppButton(L.s(tooEarly ? "rc_date" : "rc_check"), kind: .soft, size: .medium, action: onMarkReady)
@@ -64,7 +64,7 @@ struct RecommendationCard: View {
                 .buttonStyle(PressableStyle())
                 // Одна главная причина (самая весомая), законченной фразой — без маркеров списка.
                 Text(reasonText(reasons.first ?? Reason(.INTRO_ORDER), catalog))
-                    .font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
+                    .appText(.bodyLarge).foregroundStyle(AppColors.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
                 if !isContinue && snapshot == nil {
                     AppButton(L.s("rec_other"), kind: .soft, size: .medium, icon: "ic_refresh") { onOther(id) }
@@ -85,10 +85,10 @@ private struct TextCard: View {
     var body: some View {
         AppCard(spacing: 10) {
             FieldLabel(title, inset: 0).padding(.bottom, 4)
-            Text(text).font(AppFont.bodyLarge).foregroundStyle(emphasize ? AppColors.ink : AppColors.inkMuted)
+            Text(text).appText(.bodyLarge).foregroundStyle(emphasize ? AppColors.ink : AppColors.inkMuted)
                 .fixedSize(horizontal: false, vertical: true)
             if let note {
-                Text(note).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted).fixedSize(horizontal: false, vertical: true)
+                Text(note).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted).fixedSize(horizontal: false, vertical: true)
             }
         }
     }

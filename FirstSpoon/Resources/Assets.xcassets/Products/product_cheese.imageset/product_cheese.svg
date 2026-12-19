@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<g transform="translate(24.0 24.0) rotate(0) scale(1.02381 1.02381) translate(-24 -24)">
+<path fill="#F89A37" d="M3 23L31 6Q45 10 45 22V38L3 42Z"/><path fill="#FFF1AE" d="M3 23L31 6Q45 10 45 22Z"/><path fill="#FFD448" d="M3 23L38 22V39L3 42Z"/><ellipse fill="#F16B32" cx="12" cy="32" rx="3.3" ry="3.3" transform="rotate(0 12 32)"/><ellipse fill="#F16B32" cx="29" cy="28" rx="3.3" ry="3.3" transform="rotate(0 29 28)"/><ellipse fill="#F16B32" cx="22" cy="37" rx="3.3" ry="3.3" transform="rotate(0 22 37)"/><ellipse fill="#F89A37" cx="29" cy="15" rx="5" ry="2.5" transform="rotate(0 29 15)"/>
+</g>
+</svg>

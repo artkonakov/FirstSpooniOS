@@ -1,5 +1,16 @@
 import SwiftUI
 
+/// Для шагов без перехода по NavigationStack. Остальные получают шеврон через SystemBars.
+struct StepBackButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Image(SystemBars.backIcon) }
+            .tint(.primary)
+            .accessibilityLabel(L.s("back"))
+    }
+}
+
 struct QuestionHeader: View {
     let title: String
     let hint: String
@@ -7,7 +18,7 @@ struct QuestionHeader: View {
     var body: some View {
         VStack(spacing: 4) {
             Text(title)
-                .font(AppFont.titleLarge).foregroundStyle(AppColors.onPrimarySoft)
+                .appText(.titleLarge).foregroundStyle(AppColors.onPrimarySoft)
                 .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 28)
                 .frame(maxWidth: .infinity)
                 .background {
@@ -18,7 +29,7 @@ struct QuestionHeader: View {
                 }
                 .accessibilityAddTraits(.isHeader)
             if !hint.isEmpty {
-                Text(hint).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted).padding(.horizontal, 16)
+                Text(hint).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted).padding(.horizontal, 16)
             }
         }
         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)

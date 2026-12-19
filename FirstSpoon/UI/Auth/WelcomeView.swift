@@ -44,11 +44,11 @@ struct WelcomeView: View {
 
     private var content: some View {
         VStack(spacing: 0) {
-            Text(L.s("welcome_app_name")).font(AppFont.titleLarge).foregroundStyle(AppColors.ink)
+            Text(L.s("welcome_app_name")).appText(.titleLarge).foregroundStyle(AppColors.ink)
             Spacer()
             Image("first_foods_bowl").resizable().scaledToFit().frame(maxWidth: 264, maxHeight: 205)
                 .accessibilityHidden(true)
-            Text(L.s("welcome_intro_title")).font(AppFont.headlineSmall).foregroundStyle(AppColors.ink)
+            Text(L.s("welcome_intro_title")).appText(.headlineSmall).foregroundStyle(AppColors.ink)
                 .multilineTextAlignment(.center).padding(.top, 20).frame(maxWidth: 360)
             Spacer()
             VStack(spacing: 16) {
@@ -74,7 +74,7 @@ struct WelcomeView: View {
         terms.underlineStyle = .single
         privacy.underlineStyle = .single
         return Text(text + terms + and + privacy)
-            .font(AppFont.bodyMedium)
+            .appText(.bodySmall)
             .tint(AppColors.primary)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 8)

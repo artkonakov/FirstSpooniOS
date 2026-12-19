@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<g transform="translate(24.0 23.3211) rotate(0) scale(0.90526 0.90526) translate(-24 -24)">
+<g transform="translate(24 16) rotate(0) scale(0.86 0.86) translate(-24 -24)">
+<path fill="#27865B" d="M24 24Q7 24 6 9Q21 8 24 24Q28 4 43 7Q41 23 24 24Z"/><path fill="#51AE50" d="M24 24Q7 24 6 9Q16 18 24 24Q28 4 43 7Q33 12 24 24Z"/>
+</g><g transform="translate(24 29) rotate(0) scale(1 1) translate(-24 -24)">
+<g transform="translate(14.540000000000001 15.53) rotate(0) scale(1 1) translate(-24 -24)">
+<ellipse fill="#3F3C68" cx="24" cy="24" rx="11" ry="11" transform="rotate(0 24 24)"/><ellipse fill="#6265AF" cx="23" cy="22.35" rx="10.01" ry="9.35" transform="rotate(0 23 22.35)"/>
+</g><ellipse fill="#A199FA" cx="10.580000000000002" cy="11.239999999999998" rx="2.2" ry="2.2" transform="rotate(0 10.580000000000002 11.239999999999998)"/><g transform="translate(15.540000000000001 14.53) rotate(0) scale(0.6470588235294118 0.6470588235294118) translate(-24 -24)">
+<path fill="#3F3C68" d="M24 18L26 22L30 22L27 25L28 29L24 27L20 29L21 25L18 22L22 22Z"/>
+</g><g transform="translate(33.46 15.53) rotate(0) scale(1 1) translate(-24 -24)">
+<ellipse fill="#3F3C68" cx="24" cy="24" rx="11" ry="11" transform="rotate(0 24 24)"/><ellipse fill="#6265AF" cx="23" cy="22.35" rx="10.01" ry="9.35" transform="rotate(0 23 22.35)"/>
+</g><ellipse fill="#A199FA" cx="29.5" cy="11.239999999999998" rx="2.2" ry="2.2" transform="rotate(0 29.5 11.239999999999998)"/><g transform="translate(34.46 14.53) rotate(0) scale(0.6470588235294118 0.6470588235294118) translate(-24 -24)">
+<path fill="#3F3C68" d="M24 18L26 22L30 22L27 25L28 29L24 27L20 29L21 25L18 22L22 22Z"/>
+</g><g transform="translate(24.0 32.47) rotate(0) scale(1 1) translate(-24 -24)">
+<ellipse fill="#3F3C68" cx="24" cy="24" rx="11" ry="11" transform="rotate(0 24 24)"/><ellipse fill="#6265AF" cx="23" cy="22.35" rx="10.01" ry="9.35" transform="rotate(0 23 22.35)"/>
+</g><ellipse fill="#A199FA" cx="20.04" cy="28.18" rx="2.2" ry="2.2" transform="rotate(0 20.04 28.18)"/><g transform="translate(25.0 31.47) rotate(0) scale(0.6470588235294118 0.6470588235294118) translate(-24 -24)">
+<path fill="#3F3C68" d="M24 18L26 22L30 22L27 25L28 29L24 27L20 29L21 25L18 22L22 22Z"/>
+</g>
+</g>
+</g>
+</svg>

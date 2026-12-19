@@ -23,7 +23,7 @@ struct ProductThumb: View {
             } else if let image = ProductImages.image(productId) {
                 Image(uiImage: image).resizable().scaledToFit().frame(width: size * 0.82, height: size * 0.82)
             } else {
-                Text(name.prefix(1).uppercased()).font(AppFont.titleLarge).foregroundStyle(AppColors.inkMuted)
+                Text(name.prefix(1).uppercased()).appText(.titleLarge).foregroundStyle(AppColors.inkMuted)
             }
         }
         .frame(width: size, height: size)
@@ -43,7 +43,7 @@ struct ProductPill: View {
         Button(action: onTap) {
             HStack(spacing: 8) {
                 ProductThumb(productId: productId, name: name, size: 28)
-                Text(name).font(AppFont.labelMedium).foregroundStyle(foreground).fixedSize(horizontal: false, vertical: true)
+                Text(name).appText(.labelMedium).foregroundStyle(foreground).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
@@ -75,7 +75,7 @@ struct Badge: View {
                 Image(icon).resizable().scaledToFit().frame(width: iconSize, height: iconSize).accessibilityHidden(true)
             }
             if !iconOnly {
-                Text(text).font(AppFont.labelMedium).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Text(text).appText(.labelMedium).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
             }
         }
         .foregroundStyle(color)
@@ -99,7 +99,7 @@ struct StatusBadge: View {
             if header {
                 Badge(text: label, color: AppColors.progress, background: AppColors.progressSoft, icon: "ic_clock_check_fill")
             } else {
-                Text(label).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                Text(label).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
             }
         case .introduced:
             Badge(text: L.s("status_introduced"), color: AppColors.good, background: AppColors.goodSoft,
@@ -107,7 +107,7 @@ struct StatusBadge: View {
         case .reaction where !header:
             HStack(spacing: 6) {
                 Image("ic_warning_fill").resizable().frame(width: 16, height: 16).foregroundStyle(AppColors.alert)
-                Text(L.s("status_reaction")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                Text(L.s("status_reaction")).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
             }
         case .reaction, .allergy:
             Badge(text: L.s(status == .reaction ? "status_reaction" : "status_allergy"),
@@ -132,7 +132,7 @@ struct ProductFacts: View {
             }
             if header || (!product.isCustom && !warning) {
                 Text(product.isCustom ? L.s("product_custom_note") : L.s("catalog_age", product.minAgeMonths))
-                    .font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                    .appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
             }
             if header { StatusBadge(status: progress.status, tries: progress.tries, header: true) }
             if product.isAllergen {
@@ -167,7 +167,7 @@ struct ProductRow<Supporting: View, Trailing: View>: View {
                     }
                 }
             VStack(alignment: .leading, spacing: 4) {
-                Text(name).font(AppFont.titleMedium).foregroundStyle(AppColors.ink).multilineTextAlignment(.leading)
+                Text(name).appText(.titleMedium).foregroundStyle(AppColors.ink).multilineTextAlignment(.leading)
                 supporting()
             }
             .frame(maxWidth: .infinity, alignment: .leading)

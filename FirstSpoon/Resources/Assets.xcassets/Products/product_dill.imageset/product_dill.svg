@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<g transform="translate(24.0 25.607) rotate(0) scale(0.8866 0.8866) translate(-24 -24)">
+<g transform="translate(14 24) rotate(-29) scale(0.77 1) translate(-24 -24)">
+<path fill="none" stroke="#51AE50" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M24 45V5M24 17L16 8M24 17L32 8M24 25L13 16M24 25L35 16M24 33L14 25M24 33L34 25"/>
+</g><g transform="translate(34 24) rotate(29) scale(0.77 1) translate(-24 -24)">
+<path fill="none" stroke="#30955B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M24 45V5M24 17L16 8M24 17L32 8M24 25L13 16M24 25L35 16M24 33L14 25M24 33L34 25"/>
+</g><g transform="translate(24 21) rotate(0) scale(0.77 1) translate(-24 -24)">
+<path fill="none" stroke="#97D947" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M24 45V5M24 17L16 8M24 17L32 8M24 25L13 16M24 25L35 16M24 33L14 25M24 33L34 25"/>
+</g>
+</g>
+</svg>

@@ -6,7 +6,7 @@
 
 Что делает:
 - `app/src/main/assets/catalog.json`          → FirstSpoon/Resources/catalog.json
-- `res/drawable-nodpi/product_*.webp`          → FirstSpoon/Resources/Assets.xcassets/Products/product_*.imageset (PNG, @3x, через sips)
+- `design/icon-color/products/*.svg`          → FirstSpoon/Resources/Assets.xcassets/Products/product_*.imageset (SVG)
 - `res/values/strings.xml` (ru) + `res/values-en/strings.xml` (en; пока его нет — `tools/strings.en.json`)
                                                → FirstSpoon/Resources/Localizable.xcstrings (String Catalog)
   (те же ключи, что в Android; `%1$s` → `%1$@`; plurals → ключи `<name>#one|few|many|other`, в en — `#one|other`)
@@ -100,26 +100,7 @@ def main():
 
     xcassets = APP / "Assets.xcassets"
     write_json(xcassets / "Contents.json", {"info": {"author": "xcode", "version": 1}})
-    products = xcassets / "Products"
-    if products.exists():
-        shutil.rmtree(products)
-    write_json(products / "Contents.json", {"info": {"author": "xcode", "version": 1}})
-    count = 0
-    for webp in sorted((main_src / "res/drawable-nodpi").glob("product_*.webp")):
-        name = webp.stem
-        imageset = products / f"{name}.imageset"
-        imageset.mkdir(parents=True)
-        subprocess.run(["sips", "-s", "format", "png", str(webp), "--out", str(imageset / f"{name}.png")],
-                       check=True, capture_output=True)
-        write_json(imageset / "Contents.json", {
-            "images": [
-                {"idiom": "universal", "scale": "1x"},
-                {"idiom": "universal", "scale": "2x"},
-                {"idiom": "universal", "filename": f"{name}.png", "scale": "3x"},
-            ],
-            "info": {"author": "xcode", "version": 1},
-        })
-        count += 1
+    count = import_product_vectors(android, xcassets)
 
     if icon:
         appicon = xcassets / "AppIcon.appiconset"
@@ -132,12 +113,11 @@ def main():
         })
 
     icons_dir = xcassets / "Icons"
-    if icons_dir.exists():
-        shutil.rmtree(icons_dir)
+    # В Icons также хранятся собственные SVG чата, которых нет в android/icons.
     write_json(icons_dir / "Contents.json", {"info": {"author": "xcode", "version": 1}})
     for ic_name, src in icon_sources.items():
         imageset = icons_dir / f"{ic_name}.imageset"
-        imageset.mkdir(parents=True)
+        imageset.mkdir(parents=True, exist_ok=True)
         shutil.copy(src, imageset / f"{ic_name}.svg")
         write_json(imageset / "Contents.json", {
             "images": [{"filename": f"{ic_name}.svg", "idiom": "universal"}],
@@ -166,6 +146,28 @@ def main():
         sys.exit(f"Нет английского перевода: {', '.join(missing)} — добавьте в tools/strings.en.json")
     write_xcstrings(APP / "Localizable.xcstrings", ru, en)
     print(f"catalog.json, {count} product images, strings, font{', icon' if icon else ''} → {APP}")
+
+
+def import_product_vectors(android: Path, xcassets: Path) -> int:
+    sources = {"product_" + svg.stem.replace("-", "_"): svg
+               for svg in (android / "design/icon-color/products").glob("*.svg")}
+    names = {p.stem for p in (android / "app/src/main/res/drawable-nodpi").glob("product_*.webp")}
+    if not names or names - sources.keys():
+        sys.exit(f"Проверьте исходники SVG продуктов: {sorted(names - sources.keys())}")
+    products = xcassets / "Products"
+    info = {"author": "xcode", "version": 1}
+    write_json(products / "Contents.json", {"info": info})
+    for name in sorted(names):
+        imageset = products / f"{name}.imageset"
+        imageset.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(sources[name], imageset / f"{name}.svg")
+        write_json(imageset / "Contents.json", {
+            "images": [{"filename": f"{name}.svg", "idiom": "universal"}],
+            "info": info,
+            "properties": {"template-rendering-intent": "original", "preserves-vector-representation": True},
+        })
+        (imageset / f"{name}.png").unlink(missing_ok=True)
+    return len(names)
 
 
 def import_recipes(main_src: Path):

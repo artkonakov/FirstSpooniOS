@@ -29,7 +29,7 @@ struct AppTextField: View {
                         TextField("", text: $text, prompt: prompt)
                     }
                 }
-                .font(AppFont.onest(19, 400))
+                .appText(.bodyLarge)
                 .foregroundStyle(AppColors.ink)
                 .tint(AppColors.primary)
                 .keyboardType(keyboard)
@@ -48,7 +48,7 @@ struct AppTextField: View {
             .contentShape(shape)
             .onTapGesture { focused = true }
             if let error {
-                Text(error).font(AppFont.bodyMedium).foregroundStyle(AppColors.alert).padding(.leading, 6)
+                Text(error).appText(.bodyMedium).foregroundStyle(AppColors.alert).padding(.leading, 6)
             }
         }
     }
@@ -80,7 +80,7 @@ struct ChoiceTile: View {
                 else if let portrait { SharedArt(name: portrait).frame(width: 64, height: 64) }
                 else if let illustration { Image(illustration).resizable().scaledToFit().frame(width: horizontal ? 30 : 36, height: horizontal ? 30 : 36) }
                 else if let emoji { Text(emoji).font(.system(size: 34)) }
-                Text(label).font(AppFont.labelLarge).foregroundStyle(AppColors.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                Text(label).appText(.labelLarge).foregroundStyle(AppColors.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, illustration == nil && icon == nil ? 12 : 3)
             .padding(.vertical, 12)
@@ -126,7 +126,7 @@ struct ChoiceRow: View {
         AppCard(padding: EdgeInsets(top: 16, leading: inset, bottom: 16, trailing: inset),
                 spacing: 4, selected: selected, onTap: action) {
             if emoji == nil && icon == nil && illustration == nil && !multiple && subtitle == nil {
-                Text(label).font(AppFont.titleMedium).foregroundStyle(AppColors.ink)
+                Text(label).appText(.titleMedium).foregroundStyle(AppColors.ink)
                     .multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 44)
             } else {
                 HStack(spacing: compact ? 8 : 16) {
@@ -145,7 +145,7 @@ struct ChoiceRow: View {
                     }
                     if let emoji { Text(emoji).font(.system(size: 32)).accessibilityHidden(true) }
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(label).font(AppFont.titleMedium).foregroundStyle(AppColors.ink)
+                        Text(label).appText(.titleMedium).foregroundStyle(AppColors.ink)
                         if !compact { hint }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     if multiple { CheckboxMark(selected: selected) }
@@ -162,7 +162,7 @@ struct ChoiceRow: View {
     }
 
     @ViewBuilder private var hint: some View {
-        if let subtitle { Text(subtitle).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted) }
+        if let subtitle { Text(subtitle).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted) }
     }
 }
 
@@ -177,7 +177,7 @@ struct SegmentedControl<T: Hashable>: View {
             ForEach(options, id: \.self) { option in
                 let on = option == selected
                 Button { onSelect(option) } label: {
-                    Text(label(option)).font(AppFont.labelLarge).foregroundStyle(on ? AppColors.ink : AppColors.inkMuted)
+                    Text(label(option)).appText(.labelLarge).foregroundStyle(on ? AppColors.ink : AppColors.inkMuted)
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.vertical, 6)
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .background(on ? AppColors.surface : .clear, in: Capsule())
@@ -201,7 +201,7 @@ struct AppChip: View {
 
     var body: some View {
         Button(action: action) {
-            Text(label).font(AppFont.labelLarge).foregroundStyle(selected ? AppColors.surface : AppColors.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            Text(label).appText(.labelLarge).foregroundStyle(selected ? AppColors.surface : AppColors.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, 8).padding(.horizontal, expand ? 10 : 20)
                 .frame(maxWidth: expand ? .infinity : nil, minHeight: 48)
                 .background(selected ? AppColors.ink : AppColors.surface, in: Capsule())
@@ -222,7 +222,7 @@ struct MultiChoiceChip: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 CheckboxMark(selected: selected)
-                Text(label).font(AppFont.labelLarge).foregroundStyle(AppColors.ink)
+                Text(label).appText(.labelLarge).foregroundStyle(AppColors.ink)
             }
             .padding(.horizontal, 14).frame(minHeight: 48)
             .background(selected ? AppColors.primarySoft : AppColors.surface, in: Capsule())

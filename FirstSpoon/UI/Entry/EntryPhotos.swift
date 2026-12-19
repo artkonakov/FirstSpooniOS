@@ -87,7 +87,7 @@ struct EntryPhotosSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if showsHint {
-                Text(L.s("entry_photos_hint")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted).padding(.leading, 6)
+                Text(L.s("entry_photos_hint")).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted).padding(.leading, 6)
             }
             if draft.photos.isEmpty && !processing {
                 AppButton(L.s("photo_pick"), kind: .soft, size: .medium, icon: "ic_image_fill") { library = true }
@@ -103,7 +103,7 @@ struct EntryPhotosSection: View {
                 }
             }
             if failed {
-                Text(L.s("photo_error")).font(AppFont.bodyMedium).foregroundStyle(AppColors.alert).padding(.leading, 6)
+                Text(L.s("photo_error")).appText(.bodyMedium).foregroundStyle(AppColors.alert).padding(.leading, 6)
             }
         }
         // Мультивыбор, не больше оставшихся мест (5 − уже добавленные).
@@ -211,7 +211,7 @@ struct EntryMetadata: View {
 
     var body: some View {
         FlowLayout(spacing: 8, rowSpacing: 4) {
-            if !text.isEmpty { Text(text).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted) }
+            if !text.isEmpty { Text(text).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted) }
             if !photos.isEmpty {
                 Button { viewing = true } label: {
                     Badge(text: String(photos.count), color: AppColors.inkMuted,

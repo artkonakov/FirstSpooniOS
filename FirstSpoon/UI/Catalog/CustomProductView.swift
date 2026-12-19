@@ -32,7 +32,7 @@ struct CustomProductView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 if editId == nil {
-                    Text(L.s("custom_hint")).font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
+                    Text(L.s("custom_hint")).appText(.bodyLarge).foregroundStyle(AppColors.inkMuted)
                 }
                 if let photo {
                     PhotoPickerField(draft: photo, placeholder: AnyView(placeholder(trimmed))).padding(.top, 8)
@@ -81,7 +81,7 @@ struct CustomProductView: View {
     private func placeholder(_ name: String) -> some View {
         ZStack {
             AppColors.surfaceSoft
-            Text(name.prefix(1).uppercased()).font(AppFont.headlineMedium).foregroundStyle(AppColors.inkMuted)
+            Text(name.prefix(1).uppercased()).appText(.headlineMedium).foregroundStyle(AppColors.inkMuted)
         }
     }
 

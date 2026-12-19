@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<g transform="translate(24.6935 22.9597) rotate(0) scale(0.92473 0.92473) translate(-24 -24)">
+<g transform="translate(13 18) rotate(25) scale(0.65 0.79) translate(-24 -24)">
+<g transform="translate(24 24) rotate(0) scale(1 1) translate(-24 -24)">
+<path fill="#FFAA26" d="M11 8Q24 0 37 8V40Q24 48 11 40Z"/><path fill="#FFD448" d="M11 8Q24 0 31 8V37Q22 42 11 40Z"/>
+</g><path fill="none" stroke="#FFF1AE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M16 15V37M23 16V38M30 15V37"/><ellipse fill="#FFF1AE" cx="24" cy="9" rx="13" ry="5.6" transform="rotate(0 24 9)"/><ellipse fill="#C88042" cx="24" cy="9" rx="9" ry="3.3" transform="rotate(0 24 9)"/>
+</g><g transform="translate(34 17) rotate(25) scale(0.64 0.73) translate(-24 -24)">
+<g transform="translate(24 24) rotate(0) scale(1 1) translate(-24 -24)">
+<path fill="#FFAA26" d="M11 8Q24 0 37 8V40Q24 48 11 40Z"/><path fill="#FFD448" d="M11 8Q24 0 31 8V37Q22 42 11 40Z"/>
+</g><path fill="none" stroke="#FFF1AE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M16 15V37M23 16V38M30 15V37"/><ellipse fill="#FFF1AE" cx="24" cy="9" rx="13" ry="5.6" transform="rotate(0 24 9)"/><ellipse fill="#C88042" cx="24" cy="9" rx="9" ry="3.3" transform="rotate(0 24 9)"/>
+</g><g transform="translate(26 38) rotate(77) scale(0.58 0.82) translate(-24 -24)">
+<g transform="translate(24 24) rotate(0) scale(1 1) translate(-24 -24)">
+<path fill="#FFAA26" d="M11 8Q24 0 37 8V40Q24 48 11 40Z"/><path fill="#FFD448" d="M11 8Q24 0 31 8V37Q22 42 11 40Z"/>
+</g><path fill="none" stroke="#FFF1AE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M16 15V37M23 16V38M30 15V37"/><ellipse fill="#FFF1AE" cx="24" cy="9" rx="13" ry="5.6" transform="rotate(0 24 9)"/><ellipse fill="#C88042" cx="24" cy="9" rx="9" ry="3.3" transform="rotate(0 24 9)"/>
+</g>
+</g>
+</svg>

@@ -47,7 +47,7 @@ struct HandoffSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    AppCard { Text(message).font(AppFont.bodyLarge) }
+                    AppCard { Text(message).appText(.bodyLarge) }
                     FieldLabel(L.s("handoff_note"))
                     AppTextField(text: $note, placeholder: L.s("handoff_note_placeholder"), multiline: true, minimumLines: 2)
                     AppButton(L.s("handoff_share")) {

@@ -11,13 +11,13 @@ struct ProgressCard: View {
         AppCard(onTap: onTap) {
             HStack(alignment: .lastTextBaseline, spacing: 8) {
                 HStack(alignment: .lastTextBaseline, spacing: 8) {
-                    Text("\(introduced)").font(AppFont.displaySmall).foregroundStyle(AppColors.primary)
-                    Text(L.s("home_progress_of", goal)).font(AppFont.titleLarge).foregroundStyle(AppColors.inkMuted)
+                    Text("\(introduced)").appText(.displaySmall).foregroundStyle(AppColors.primary)
+                    Text(L.s("home_progress_of", goal)).appText(.titleLarge).foregroundStyle(AppColors.inkMuted)
                 }
                 Spacer(minLength: 0)
                 if onTap != nil { Chevron() }
             }
-            Text(L.s("home_progress_label")).font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
+            Text(L.s("home_progress_label")).appText(.bodyLarge).foregroundStyle(AppColors.inkMuted)
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(AppColors.surfaceSoft)

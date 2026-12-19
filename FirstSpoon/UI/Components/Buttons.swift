@@ -56,7 +56,7 @@ struct AppButton: View {
                         let side: CGFloat = icon == "ic_add_square_fill" ? 30 : 24
                         Image(icon).resizable().scaledToFit().frame(width: side, height: side).accessibilityHidden(true)
                     }
-                    Text(title).font(size == .large ? AppFont.titleMedium : AppFont.titleSmall).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    Text(title).appText(size == .large ? .titleMedium : .titleSmall).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .foregroundStyle(fg)
@@ -84,7 +84,7 @@ struct TextLink: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title).font(AppFont.labelLarge).foregroundStyle(enabled ? color : AppColors.inkFaint)
+            Text(title).appText(.labelLarge).foregroundStyle(enabled ? color : AppColors.inkFaint)
                 .padding(.horizontal, 12).frame(minHeight: 48)
         }
         .buttonStyle(.plain)

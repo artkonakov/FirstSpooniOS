@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<g transform="translate(24.0599 22.2632) rotate(0) scale(0.95822 0.95822) translate(-24 -24)">
+<g transform="translate(15 19) rotate(-28) scale(0.69 0.71) translate(-24 -24)">
+<g transform="translate(24 24) rotate(0) scale(1 1) translate(-24 -24)">
+<path fill="#905333" d="M22 4Q24 1 26 4C31 11 44 9 44 26Q44 44 24 44T4 26C4 9 17 11 22 4Z"/><path fill="#C98248" d="M22 4Q24 1 26 4C30 10 38 12 37 23C36 37 9 44 4 26C4 9 17 11 22 4Z"/>
+</g><path fill="#F3B968" d="M7 36Q21 27 41 35Q39 44 24 44Q11 44 7 36Z"/><path fill="none" stroke="#F3B968" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M20 12Q13 17 13 26M26 12Q30 19 29 24"/>
+</g><g transform="translate(32 31) rotate(24) scale(0.74 0.72) translate(-24 -24)">
+<g transform="translate(24 24) rotate(0) scale(1 1) translate(-24 -24)">
+<path fill="#905333" d="M22 4Q24 1 26 4C31 11 44 9 44 26Q44 44 24 44T4 26C4 9 17 11 22 4Z"/><path fill="#C98248" d="M22 4Q24 1 26 4C30 10 38 12 37 23C36 37 9 44 4 26C4 9 17 11 22 4Z"/>
+</g><path fill="#F3B968" d="M7 36Q21 27 41 35Q39 44 24 44Q11 44 7 36Z"/><path fill="none" stroke="#F3B968" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M20 12Q13 17 13 26M26 12Q30 19 29 24"/>
+</g>
+</g>
+</svg>

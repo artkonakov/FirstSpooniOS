@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<g transform="translate(24.2409 25.1443) rotate(0) scale(0.96359 0.96359) translate(-24 -24)">
+<g transform="translate(24 27) rotate(0) scale(0.82 0.82) translate(-24 -24)">
+<path fill="#B32652" d="M24 6C41 2 52 15 40 32C34 41 28 46 24 46S14 41 8 32C-4 15 7 2 24 6Z"/><path fill="#EF4264" d="M24 6C40 2 45 17 32 31Q25 39 16 39Q12 38 8 32C-4 15 7 2 24 6Z"/>
+</g><g transform="translate(14 16) rotate(0) scale(1 1) translate(-24 -24)">
+<ellipse fill="#B32652" cx="24" cy="24" rx="5.64" ry="5.64" transform="rotate(0 24 24)"/><ellipse fill="#EF4264" cx="23.6" cy="23.154" rx="5.1324" ry="4.794" transform="rotate(0 23.6 23.154)"/>
+</g><g transform="translate(23 15) rotate(0) scale(1 1) translate(-24 -24)">
+<ellipse fill="#B32652" cx="24" cy="24" rx="5.64" ry="5.64" transform="rotate(0 24 24)"/><ellipse fill="#EF4264" cx="23.6" cy="23.154" rx="5.1324" ry="4.794" transform="rotate(0 23.6 23.154)"/>
+</g><g transform="translate(33 16) rotate(0) scale(1 1) translate(-24 -24)">
+<ellipse fill="#B32652" cx="24" cy="24" rx="5.64" ry="5.64" transform="rotate(0 24 24)"/><ellipse fill="#EF4264" cx="23.6" cy="23.154" rx="5.1324" ry="4.794" transform="rotate(0 23.6 23.154)"/>
+</g><g transform="translate(10 24) rotate(0) scale(1 1) translate(-24 -24)">
+<ellipse fill="#B32652" cx="24" cy="24" rx="5.263999999999999" ry="5.263999999999999" transform="rotate(0 24 24)"/><ellipse fill="#EF4264" cx="23.6" cy="23.2104" rx="4.79024" ry="4.474399999999999" transform="rotate(0 23.6 23.2104)"/>
+</g><g transform="translate(19 24) rotate(0) scale(1 1) translate(-24 -24)">
+<ellipse fill="#B32652" cx="24" cy="24" rx="5.64" ry="5.64" transform="rotate(0 24 24)"/><ellipse fill="#EF4264" cx="23.6" cy="23.154" rx="5.1324" ry="4.794" transform="rotate(0 23.6 23.154)"/>
+</g><g transform="translate(29 24) rotate(0) scale(1 1) translate(-24 -24)">
+<ellipse fill="#B32652" cx="24" cy="24" rx="5.64" ry="5.64" transform="rotate(0 24 24)"/><ellipse fill="#EF4264" cx="23.6" cy="23.154" rx="5.1324" ry="4.794" transform="rotate(0 23.6 23.154)"/>
+</g><g transform="translate(38 24) rotate(0) scale(1 1) translate(-24 -24)">
+<ellipse fill="#B32652" cx="24" cy="24" rx="4.699999999999999" ry="4.699999999999999" transform="rotate(0 24 24)"/><ellipse fill="#EF4264" cx="23.6" cy="23.295" rx="4.276999999999999" ry="3.994999999999999" transform="rotate(0 23.6 23.295)"/>
+</g><g transform="translate(14 32) rotate(0) scale(1 1) translate(-24 -24)">
+<ellipse fill="#B32652" cx="24" cy="24" rx="5.17" ry="5.17" transform="rotate(0 24 24)"/><ellipse fill="#EF4264" cx="23.6" cy="23.2245" rx="4.7047" ry="4.3945" transform="rotate(0 23.6 23.2245)"/>
+</g><g transform="translate(24 33) rotate(0) scale(1 1) translate(-24 -24)">
+<ellipse fill="#B32652" cx="24" cy="24" rx="5.64" ry="5.64" transform="rotate(0 24 24)"/><ellipse fill="#EF4264" cx="23.6" cy="23.154" rx="5.1324" ry="4.794" transform="rotate(0 23.6 23.154)"/>
+</g><g transform="translate(34 32) rotate(0) scale(1 1) translate(-24 -24)">
+<ellipse fill="#B32652" cx="24" cy="24" rx="4.699999999999999" ry="4.699999999999999" transform="rotate(0 24 24)"/><ellipse fill="#EF4264" cx="23.6" cy="23.295" rx="4.276999999999999" ry="3.994999999999999" transform="rotate(0 23.6 23.295)"/>
+</g><g transform="translate(20 40) rotate(0) scale(1 1) translate(-24 -24)">
+<ellipse fill="#B32652" cx="24" cy="24" rx="4.699999999999999" ry="4.699999999999999" transform="rotate(0 24 24)"/><ellipse fill="#EF4264" cx="23.6" cy="23.295" rx="4.276999999999999" ry="3.994999999999999" transform="rotate(0 23.6 23.295)"/>
+</g><g transform="translate(29 40) rotate(0) scale(1 1) translate(-24 -24)">
+<ellipse fill="#B32652" cx="24" cy="24" rx="4.324" ry="4.324" transform="rotate(0 24 24)"/><ellipse fill="#EF4264" cx="23.6" cy="23.3514" rx="3.93484" ry="3.6754" transform="rotate(0 23.6 23.3514)"/>
+</g><path fill="#51AE50" d="M23 9Q16 3 7 9L16 11L10 17Q18 17 22 13L25 19L28 13Q33 16 39 15L32 10L39 7Q30 5 23 9Z"/><path fill="none" stroke="#30955B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M24 10Q23 5 27 2"/><ellipse fill="#FF9A97" cx="13" cy="16" rx="1.35" ry="1.35" transform="rotate(0 13 16)"/><ellipse fill="#FF9A97" cx="18" cy="22" rx="1.35" ry="1.35" transform="rotate(0 18 22)"/><ellipse fill="#FF9A97" cx="10" cy="22" rx="1.35" ry="1.35" transform="rotate(0 10 22)"/><ellipse fill="#FF9A97" cx="22" cy="31" rx="1.35" ry="1.35" transform="rotate(0 22 31)"/><ellipse fill="#FF9A97" cx="28" cy="22" rx="1.35" ry="1.35" transform="rotate(0 28 22)"/>
+</g>
+</svg>

@@ -61,15 +61,15 @@ struct SettingsView: View {
                     }
                     if let userId = app.tokens.userId {
                         AppCard {
-                            Text(L.s("settings_user_id")).font(AppFont.titleMedium)
-                            Text(userId).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                            Text(L.s("settings_user_id")).appText(.titleMedium)
+                            Text(userId).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
                                 .textSelection(.enabled)
                         }
                     }
                     AppButton(L.s(anonymous ? "settings_delete_data" : "settings_delete_account"), kind: .danger) {
                         if !busy { confirm = .delete }
                     }
-                    if let error { Text(error).font(AppFont.bodyLarge).foregroundStyle(AppColors.alert).padding(.leading, 6) }
+                    if let error { Text(error).appText(.bodyLarge).foregroundStyle(AppColors.alert).padding(.leading, 6) }
 
                     SectionTitle(L.s("settings_about"))
                     ActionRow(title: L.s("settings_app_version"), value: appVersion)
@@ -126,7 +126,7 @@ struct SettingsView: View {
     }
 
     private func hint(_ text: String) -> some View {
-        Text(text).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted).padding(.leading, 6)
+        Text(text).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted).padding(.leading, 6)
     }
 
     private func deleteAccount() {

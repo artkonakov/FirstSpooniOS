@@ -105,8 +105,8 @@ private struct ChildCard: View {
             HStack(spacing: 16) {
                 ChildAvatar(child: child)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(child.name).font(AppFont.titleMedium).foregroundStyle(AppColors.ink)
-                    Text(Labels.ageText(child)).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                    Text(child.name).appText(.titleMedium).foregroundStyle(AppColors.ink)
+                    Text(Labels.ageText(child)).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
                 }
                 Spacer()
                 Button(action: onEdit) {
@@ -218,11 +218,11 @@ private struct ExportPhotosSheet: View {
         let current = DiaryPdfExporter.PhotoMode(rawValue: choice) ?? .reactions
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text(L.s("export_photos_title")).font(AppFont.headlineSmall).foregroundStyle(AppColors.ink).padding(.top, 24)
+                Text(L.s("export_photos_title")).appText(.headlineSmall).foregroundStyle(AppColors.ink).padding(.top, 24)
                 ForEach(options, id: \.0) { mode, key, emoji in
                     ChoiceRow(label: L.s(key), selected: current == mode, emoji: emoji) { choice = mode.rawValue }
                 }
-                Text(L.s("export_photos_note")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted).padding(.leading, 6)
+                Text(L.s("export_photos_note")).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted).padding(.leading, 6)
                 AppButton(L.s("export_row"), icon: "ic_document") { onExport(current) }.padding(.top, 8)
             }
             .padding(.horizontal, screenPadding)

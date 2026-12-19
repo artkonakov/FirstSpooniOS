@@ -61,9 +61,9 @@ struct NetworkBlockedView: View {
                 .foregroundStyle(AppColors.primary)
                 .frame(width: 120, height: 120)
                 .background(AppColors.primarySoft, in: Circle())
-            Text(L.s("network_blocked_title")).font(AppFont.displaySmall).foregroundStyle(AppColors.ink)
+            Text(L.s("network_blocked_title")).appText(.headlineMedium).foregroundStyle(AppColors.ink)
                 .multilineTextAlignment(.center).padding(.top, 28)
-            Text(L.s("network_blocked_text")).font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
+            Text(L.s("network_blocked_text")).appText(.bodyLarge).foregroundStyle(AppColors.inkMuted)
                 .multilineTextAlignment(.center).padding(.top, 14)
             Spacer()
             AppButton(L.s("network_blocked_open_settings")) {

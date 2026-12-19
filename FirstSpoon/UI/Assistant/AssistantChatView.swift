@@ -164,7 +164,7 @@ private struct AssistantChatView: View {
         let active = sending || canSend
         return HStack(alignment: .bottom, spacing: 8) {
             TextField(L.s("assistant_placeholder"), text: $draft, axis: .vertical)
-                .lineLimit(1...5).font(AppFont.bodyLarge)
+                .lineLimit(1...5).appText(.bodyLarge)
                 .padding(.leading, 14).padding(.vertical, 12)
                 .focused($editing)
                 .accessibilityIdentifier("assistantComposer")
@@ -179,7 +179,7 @@ private struct AssistantChatView: View {
                 if sending { stopRequest() } else { startTurn() }
             } label: {
                 Image(sending ? "ic_assistant_stop" : "ic_assistant_send")
-                    .resizable().frame(width: 22, height: 22)
+                    .frame(width: 22, height: 22)
                     .foregroundStyle(active ? AppColors.onPrimary : AppColors.inkMuted)
                     .frame(width: 48, height: 48)
                     .background(active ? AppColors.primary : AppColors.surfaceSoft, in: Circle())
@@ -193,9 +193,9 @@ private struct AssistantChatView: View {
 
     private var limitCard: some View {
         AppCard(spacing: 8) {
-            Text(L.s(quota?.tier == "free" ? "assistant_free_limit_title" : "assistant_limit_title")).font(AppFont.titleLarge)
+            Text(L.s(quota?.tier == "free" ? "assistant_free_limit_title" : "assistant_limit_title")).appText(.titleLarge)
             if quota?.tier != "free", let date = limits.resetDate, date > Date() {
-                Text(L.s("assistant_quota_reset", date.formatted(.dateTime.day().month().hour().minute().locale(UiLocale.locale))))
+                Text(L.s("assistant_quota_reset", date.formatted(.dateTime.day().month().hour().minute().locale(UiLocale.locale)))).appText(.bodyMedium)
                     .foregroundStyle(AppColors.inkMuted)
             }
         }
@@ -236,14 +236,14 @@ private struct AssistantChatView: View {
         .bottomAction {
             VStack(spacing: 8) {
                 if waitingForPlus {
-                    Button(L.s("assistant_check_paid_quota")) { Task { await refreshQuota() } }
+                    Button(L.s("assistant_check_paid_quota")) { Task { await refreshQuota() } }.appText(.labelLarge)
                 }
                 if blocked && quota?.tier == "free" && !app.plus.entitled {
                     AppButton(L.s("assistant_view_plus"), kind: .soft) { app.plus.show("assistant") }
                 } else {
                     composer
                 }
-                Text(L.s("assistant_disclaimer")).font(AppFont.onest(13, 400)).foregroundStyle(AppColors.inkMuted)
+                Text(L.s("assistant_disclaimer")).appText(.caption).foregroundStyle(AppColors.inkMuted)
                     .multilineTextAlignment(.center)
             }
             .padding(.horizontal, screenPadding).padding(.vertical, 8)
@@ -280,7 +280,7 @@ private struct AssistantChatView: View {
         } message: { _ in Text(L.s("assistant_report_notice")) }
         .overlay(alignment: .top) {
             if let notice {
-                Text(L.s(notice)).font(AppFont.bodySmall).padding(12)
+                Text(L.s(notice)).appText(.bodySmall).padding(12)
                     .background(AppColors.surface, in: Capsule()).shadow(radius: 3)
                     .task(id: notice) {
                         do { try await Task.sleep(for: .seconds(2)) } catch { return }
@@ -321,7 +321,7 @@ private struct AssistantChatView: View {
                             waiting: sending || unfinished != nil, blocked: blocked,
                             refresh: { ask(L.s("assistant_today_question")) })
                     } else if reply.kind == "today_recommendation" {
-                        Text(L.s("assistant_recommendation_unavailable"))
+                        Text(L.s("assistant_recommendation_unavailable")).appText(.bodyMedium)
                     }
                     if !reply.answer.isEmpty {
                         AssistantAnswerText(reply: reply) { url in
@@ -335,7 +335,7 @@ private struct AssistantChatView: View {
                             Button {
                                 if turns.last?.id == turn.id { ask(prompt) }
                             } label: {
-                                Text(prompt).font(AppFont.titleSmall).multilineTextAlignment(.leading)
+                                Text(prompt).appText(.titleSmall).multilineTextAlignment(.leading)
                                     .padding(.horizontal, 14).padding(.vertical, 10).frame(minHeight: 44)
                                     .background(AppColors.surface, in: RoundedRectangle(cornerRadius: AppRadius.medium))
                             }.buttonStyle(.plain)
@@ -345,11 +345,11 @@ private struct AssistantChatView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 6)
             } else if turn.stopped {
-                Text(L.s("assistant_stopped")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                Text(L.s("assistant_stopped")).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
             } else if sending, unfinished?.id == turn.id {
                 AssistantThinkingText()
             } else if !blocked {
-                Text(L.s(errorKey(turn.failure))).font(AppFont.bodyMedium).foregroundStyle(AppColors.alert)
+                Text(L.s(errorKey(turn.failure))).appText(.bodyMedium).foregroundStyle(AppColors.alert)
                 let startsNewRequest = needsNewRequest(turn.failure)
                 AppButton(L.s(startsNewRequest ? "assistant_send_again" : "assistant_retry"),
                           kind: .soft, size: .medium, fill: false) { retry(turn, newRequest: startsNewRequest) }
@@ -369,7 +369,7 @@ private struct AssistantChatView: View {
                     text[range].link = target
                     return text
                 }()
-                Text(linked).font(AppFont.bodyLarge).textSelection(.enabled)
+                Text(linked).appText(.bodyLarge).textSelection(.enabled)
                     .environment(\.openURL, OpenURLAction { url in
                         guard url == target else { return .discarded }
                         openProduct(id)
@@ -378,11 +378,11 @@ private struct AssistantChatView: View {
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     productLink(id, name: name)
-                    Text(question).font(AppFont.bodyLarge).textSelection(.enabled)
+                    Text(question).appText(.bodyLarge).textSelection(.enabled)
                 }
             }
         } else {
-            Text(question).font(AppFont.bodyLarge).textSelection(.enabled)
+            Text(question).appText(.bodyLarge).textSelection(.enabled)
         }
     }
 
@@ -407,7 +407,7 @@ private struct AssistantChatView: View {
             #endif
             if let time = turn.repliedAt {
                 Text(Date(timeIntervalSince1970: Double(time) / 1000).formatted(date: .omitted, time: .shortened))
-                    .font(AppFont.onest(13, 400))
+                    .appText(.caption)
                     .foregroundStyle(AppColors.inkMuted)
             }
         }
@@ -415,7 +415,7 @@ private struct AssistantChatView: View {
 
     private func replyButton(_ icon: String, _ label: String, selected: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(icon).resizable().frame(width: 20, height: 20)
+            Image(icon).frame(width: 20, height: 20)
                 .foregroundStyle(AppColors.inkMuted)
                 .frame(width: 36, height: 44, alignment: .leading)
                 .contentShape(Rectangle())
@@ -453,11 +453,11 @@ private struct AssistantChatView: View {
     private func productLink(_ id: String, name: String) -> some View {
         if app.catalog.catalog.productsById[id] != nil {
             Button(name) { openProduct(id) }
-            .font(AppFont.titleSmall)
+            .appText(.titleSmall)
             .buttonStyle(.bordered)
             .tint(AppColors.primary)
         } else {
-            Text(name).font(AppFont.titleSmall).foregroundStyle(AppColors.inkMuted)
+            Text(name).appText(.titleSmall).foregroundStyle(AppColors.inkMuted)
         }
     }
 
@@ -650,7 +650,7 @@ private struct AssistantThinkingText: View {
             let start = -0.5 + 1.5 * progress
             let colors = reduceMotion ? [AppColors.inkMuted, AppColors.inkMuted] : [AppColors.inkMuted, AppColors.primary, AppColors.inkMuted]
             Text(L.s("assistant_pending"))
-                .font(AppFont.bodyMedium)
+                .appText(.bodyMedium)
                 .foregroundStyle(LinearGradient(colors: colors,
                                                 startPoint: UnitPoint(x: start, y: 0.5),
                                                 endPoint: UnitPoint(x: start + 0.5, y: 0.5)))

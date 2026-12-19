@@ -39,15 +39,15 @@ struct PressableStyle: ButtonStyle {
     }
 }
 
-/// Заголовок экрана — крупный, 40.
+/// Заголовок результата проверки готовности.
 struct ScreenTitle: View {
     let text: String
     var subtitle: String?
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(text).font(AppFont.displaySmall).foregroundStyle(AppColors.ink)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(text).appText(.headlineSmall).foregroundStyle(AppColors.ink)
             if let subtitle {
-                Text(subtitle).font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
+                Text(subtitle).appText(.bodyLarge).foregroundStyle(AppColors.inkMuted)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -61,7 +61,7 @@ struct SectionTitle<Trailing: View>: View {
     @ViewBuilder var trailing: () -> Trailing
     var body: some View {
         HStack {
-            Text(text).font(AppFont.headlineSmall).foregroundStyle(AppColors.ink)
+            Text(text).appText(.headlineSmall).foregroundStyle(AppColors.ink)
             Spacer()
             trailing()
         }
@@ -80,7 +80,7 @@ struct FieldLabel: View {
     var inset: CGFloat = 6
     init(_ text: String, inset: CGFloat = 6) { self.text = text; self.inset = inset }
     var body: some View {
-        Text(text).font(AppFont.titleSmall).foregroundStyle(AppColors.inkMuted)
+        Text(text).appText(.titleSmall).foregroundStyle(AppColors.inkMuted)
             .padding(.leading, inset)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -103,13 +103,13 @@ struct ActionRow: View {
                     Image(icon).resizable().scaledToFit().frame(width: 24, height: 24).foregroundStyle(AppColors.ink).accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(AppFont.titleMedium).foregroundStyle(titleColor)
-                    if let subtitle { Text(subtitle).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted) }
+                    Text(title).appText(.titleMedium).foregroundStyle(titleColor)
+                    if let subtitle { Text(subtitle).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted) }
                     if plus {
                         Badge(text: L.s("plus_badge"), color: AppColors.primary, background: AppColors.primarySoft, icon: "ic_sparkles")
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
-                if let value { Text(value).font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted) }
+                if let value { Text(value).appText(.bodyLarge).foregroundStyle(AppColors.inkMuted) }
                 if onTap != nil { Chevron().accessibilityHidden(true) }
             }
         }
@@ -124,8 +124,8 @@ struct EmptyState: View {
     var body: some View {
         VStack(spacing: 10) {
             SharedArt(name: illustration).frame(width: 112, height: 112)
-            Text(title).font(AppFont.titleLarge).foregroundStyle(AppColors.ink)
-            Text(text).font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
+            Text(title).appText(.titleLarge).foregroundStyle(AppColors.ink)
+            Text(text).appText(.bodyLarge).foregroundStyle(AppColors.inkMuted)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
@@ -160,8 +160,8 @@ struct SwitchRow: View {
         AppCard(padding: EdgeInsets(top: 16, leading: 20, bottom: 16, trailing: 20)) {
             Toggle(isOn: $isOn) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(AppFont.titleMedium).foregroundStyle(AppColors.ink)
-                    if let subtitle { Text(subtitle).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted) }
+                    Text(title).appText(.titleMedium).foregroundStyle(AppColors.ink)
+                    if let subtitle { Text(subtitle).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted) }
                 }
             }
             .tint(AppColors.primary)

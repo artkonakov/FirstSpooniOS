@@ -24,8 +24,8 @@ struct DiarySyncControls: View {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 14) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(L.s("sync_title")).font(AppFont.titleMedium).foregroundStyle(AppColors.ink)
-                            if let subtitle { Text(subtitle).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted) }
+                            Text(L.s("sync_title")).appText(.titleMedium).foregroundStyle(AppColors.ink)
+                            if let subtitle { Text(subtitle).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted) }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         if sync.busy {
@@ -38,7 +38,7 @@ struct DiarySyncControls: View {
                     }
                     Divider()
                     Button(action: onDevices) {
-                        Text(L.s("devices_title")).font(AppFont.titleMedium)
+                        Text(L.s("devices_title")).appText(.titleMedium)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
                     }
@@ -47,14 +47,14 @@ struct DiarySyncControls: View {
                 }
             }
             if sync.conflicts && !sync.pendingDisable {
-                Text(L.s("sync_conflict"))
+                Text(L.s("sync_conflict")).appText(.bodyMedium)
                 Group {
                     ActionRow(title: L.s("sync_keep_local")) { Task { await sync.resolve(useCloud: false) } }
                     ActionRow(title: L.s("sync_use_cloud")) { Task { await sync.resolve(useCloud: true) } }
                 }.disabled(sync.busy)
             }
             if sync.failed && !sync.pendingDisable {
-                Text(L.s("sync_failed"))
+                Text(L.s("sync_failed")).appText(.bodyMedium)
                 if isOn && !sync.conflicts {
                     ActionRow(title: L.s("sync_refresh")) { Task { await sync.refresh() } }
                 }

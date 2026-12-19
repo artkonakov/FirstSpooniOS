@@ -85,7 +85,7 @@ struct GuidesView: View {
                         HStack(spacing: 14) {
                             GuideCover(guide: guide).frame(width: 56, height: 56)
                                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                            Text(L.s(guide.title)).font(AppFont.titleMedium).foregroundStyle(AppColors.ink)
+                            Text(L.s(guide.title)).appText(.titleMedium).foregroundStyle(AppColors.ink)
                                 .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             HStack(spacing: 8) {
@@ -111,11 +111,11 @@ struct GuideStrip: View {
         let featured = app.plus.visible ? Guide.featuredIDs.compactMap { id in visible.first { $0.id == id } } : visible
         VStack(alignment: .leading, spacing: 10) {
             SectionTitle(text: L.s("guides_title")) {
-                Button(L.s("guides_see_all")) { nav.open(.guides) }.font(AppFont.labelLarge)
+                Button(L.s("guides_see_all")) { nav.open(.guides) }.appText(.labelLarge)
                     .frame(minWidth: 44, minHeight: 44).accessibilityLabel(L.s("guides_all"))
             }
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 10) {
+                HStack(alignment: .top, spacing: 10) {
                     ForEach(featured) { guide in
                         tile(guide) { guide.open(in: app, nav: nav) }
                     }
@@ -127,7 +127,8 @@ struct GuideStrip: View {
     }
 
     private func tile(_ guide: Guide?, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let width: CGFloat = typeSize >= .xxxLarge ? 224 : 164
+        return Button(action: action) {
             VStack(alignment: .leading, spacing: 8) {
                 Group {
                     if let guide {
@@ -138,15 +139,16 @@ struct GuideStrip: View {
                         }
                     }
                 }
-                .aspectRatio(1.5, contentMode: .fit)
+                .frame(width: width, height: width / 1.5)
                 .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
                 .overlay(alignment: .topLeading) {
                     if let guide, !guide.emergency { GuidePlus().padding(8) }
                 }
-                Text(L.s(guide?.cardTitle ?? "guides_all")).font(AppFont.labelMedium)
+                Text(L.s(guide?.cardTitle ?? "guides_all")).appText(.labelMedium)
                     .multilineTextAlignment(.leading).foregroundStyle(AppColors.ink)
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 10).padding(.bottom, 10)
-            }.frame(width: typeSize >= .xxxLarge ? 224 : 164, alignment: .leading)
+            }.frame(width: width, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
                 .contentShape(Rectangle())
         }.buttonStyle(PressableStyle())
     }
@@ -178,12 +180,12 @@ struct GuideDetail: View {
                             .accessibilityHidden(guide.emergency)
                         VStack(alignment: .leading, spacing: 24) {
                             VStack(alignment: .leading, spacing: guide.emergency ? 16 : 4) {
-                                Text(L.s(guide.title)).font(AppFont.headlineMedium)
+                                Text(L.s(guide.title)).appText(.headlineMedium)
                                     .accessibilityAddTraits(.isHeader)
                                     .onGeometryChange(for: Bool.self) { $0.frame(in: .global).maxY < top } action: { collapsed = $0 }
                                 if guide.emergency {
                                     AppCard(padding: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)) {
-                                        Text(L.s(guide.lead)).font(AppFont.titleMedium).foregroundStyle(AppColors.alert)
+                                        Text(L.s(guide.lead)).appText(.titleMedium).foregroundStyle(AppColors.alert)
                                     }
                                 } else {
                                     Text(L.s(guide.lead))
@@ -195,7 +197,7 @@ struct GuideDetail: View {
                             ForEach(guide.sections) { part in
                                 VStack(alignment: .leading, spacing: 6) {
                                     if !part.title.isEmpty {
-                                        Text(L.s(part.title)).font(AppFont.titleLarge).accessibilityAddTraits(.isHeader)
+                                        Text(L.s(part.title)).appText(.titleLarge).accessibilityAddTraits(.isHeader)
                                     }
                                     Text(L.s(part.body))
                                     if part.title == "guides_choking_protocol_title" {
@@ -218,7 +220,7 @@ struct GuideDetail: View {
                                     if visible && !read { read = true; Analytics.track(.articleRead(article: guide.id)) }
                                 }
                         }.padding(.horizontal, screenPadding)
-                    }.font(AppFont.bodyLarge).foregroundStyle(AppColors.ink)
+                    }.appText(.bodyLarge).foregroundStyle(AppColors.ink)
                 }
             }
         }
@@ -238,7 +240,7 @@ struct GuideDetail: View {
     private var sources: some View {
         VStack(alignment: .leading, spacing: 0) {
             Divider()
-            Text(L.s("guides_sources")).font(AppFont.titleMedium).padding(.top, 20).accessibilityAddTraits(.isHeader)
+            Text(L.s("guides_sources")).appText(.titleMedium).padding(.top, 20).accessibilityAddTraits(.isHeader)
             Text(L.s("guides_reviewed")).foregroundStyle(AppColors.inkMuted).padding(.vertical, 4)
             ForEach(guide.sources) { item in
                 Button { source = item } label: {
@@ -247,7 +249,7 @@ struct GuideDetail: View {
                         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
                 }.buttonStyle(.plain)
             }
-        }.font(AppFont.bodySmall)
+        }.appText(.bodySmall)
     }
 }
 

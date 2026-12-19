@@ -44,7 +44,7 @@ struct RecipeMealView: View {
     var body: some View {
         ZStack {
             if let model { form(model) }
-            else { Text(L.s("recipe_meal_unavailable")).foregroundStyle(AppColors.inkMuted) }
+            else { Text(L.s("recipe_meal_unavailable")).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .bottomAction {
@@ -108,7 +108,7 @@ struct RecipeMealView: View {
         @Bindable var model = model
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(model.record.snapshot.title.value()).font(AppFont.headlineMedium)
+                Text(model.record.snapshot.title.value()).appText(.headlineMedium)
                 FieldLabel(L.s("recipe_meal_eaten"))
                 VStack(spacing: 10) {
                     ForEach(model.record.snapshot.ingredients.indices, id: \.self) { index in
@@ -143,7 +143,7 @@ struct RecipeMealView: View {
                 FieldLabel(L.s("entry_photos"))
                 EntryPhotosSection(draft: model.photos, showsHint: false)
                 if model.failed {
-                    Text(L.s("recipe_meal_save_error")).font(AppFont.bodyMedium).foregroundStyle(AppColors.alert)
+                    Text(L.s("recipe_meal_save_error")).appText(.bodyMedium).foregroundStyle(AppColors.alert)
                 }
                 if model.editing {
                     AppButton(L.s("recipe_meal_delete"), kind: .danger, enabled: !model.photos.processing) { confirmDelete = true }
@@ -166,7 +166,7 @@ struct RecipeMealCard: View {
             HStack(spacing: 12) {
                 RecipeCover(recipeId: meal.recipeId, height: 52, radius: 16).frame(width: 52)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(meal.snapshot.title.value()).font(AppFont.titleMedium).foregroundStyle(AppColors.ink)
+                    Text(meal.snapshot.title.value()).appText(.titleMedium).foregroundStyle(AppColors.ink)
                     EntryMetadata(text: metadata, photos: meal.photos)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

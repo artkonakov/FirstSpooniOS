@@ -63,21 +63,6 @@ let screenPadding: CGFloat = 20
 
 /// Типографика Onest (вариативный шрифт: вес задаём осью `wght`).
 enum AppFont {
-    static func onest(_ size: CGFloat, _ weight: CGFloat) -> Font {
-        registerOnce
-        let role: Font.TextStyle
-        switch size {
-        case 32...: role = .largeTitle
-        case 24...: role = .title2
-        case 20...: role = .title3
-        case 16...: role = .body
-        case 14...: role = .subheadline
-        default: role = .caption
-        }
-        let emphasis: Font.Weight = weight >= 700 ? .bold : weight >= 600 ? .semibold : .regular
-        return Font.custom("Onest-Regular", size: size, relativeTo: role).weight(emphasis)
-    }
-
     static func uiFont(_ size: CGFloat, _ weight: CGFloat) -> UIFont {
         registerOnce
         let wght = 0x77676874 // 'wght'
@@ -93,19 +78,77 @@ enum AppFont {
             CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         }
     }()
+}
 
-    static let displaySmall = onest(40, 700)   // заголовок экрана
-    static let headlineMedium = onest(32, 700) // крупные числа
-    static let headlineSmall = onest(26, 700)  // заголовок секции
-    static let titleLarge = onest(20, 700)
-    static let titleMedium = onest(18, 600)    // название продукта, кнопки
-    static let titleSmall = onest(16, 600)
-    static let bodyLarge = onest(18, 400)
-    static let bodyMedium = onest(16, 400)
-    static let bodySmall = onest(14, 400)
-    static let labelLarge = onest(16, 600)
-    static let labelMedium = onest(14, 600)    // бейджи
-    static let labelSmall = onest(12, 600)
+/// Размер, высота строки, вес Onest и трекинг в em из Android ui/theme/Theme.kt.
+struct AppTextStyle {
+    let size: CGFloat
+    let line: CGFloat
+    let weight: CGFloat
+    let tracking: CGFloat
+
+    private init(_ size: CGFloat, _ line: CGFloat, _ weight: CGFloat, _ tracking: CGFloat = 0) {
+        self.size = size
+        self.line = line
+        self.weight = weight
+        self.tracking = tracking
+    }
+
+    static let displaySmall = Self(40, 43, 700, -0.02)
+    static let headlineMedium = Self(32, 36, 700, -0.02)
+    static let headlineSmall = Self(26, 30, 700, -0.01)
+    static let titleLarge = Self(20, 23, 700)
+    static let titleMedium = Self(18, 23, 600)
+    static let titleSmall = Self(16, 19, 600)
+    static let bodyLarge = Self(18, 24, 400)
+    static let bodyMedium = Self(16, 20, 400)
+    static let bodySmall = Self(14, 18, 400)
+    static let labelLarge = Self(16, 20, 600)
+    static let labelMedium = Self(14, 18, 600)
+    static let labelSmall = Self(12, 15, 600)
+    static let caption = Self(12, 15, 400)
+    static let calendarNumber = Self(10, 12, 600)
+
+    var font: UIFont { AppFont.uiFont(size, weight) }
+
+    var relativeTo: Font.TextStyle {
+        switch size {
+        case 32...: return .largeTitle
+        case 24...: return .title2
+        case 20...: return .title3
+        case 16...: return .body
+        case 14...: return .subheadline
+        default: return .caption
+        }
+    }
+}
+
+private struct AppTextModifier: ViewModifier {
+    let style: AppTextStyle
+    @ScaledMetric private var size: CGFloat
+
+    init(_ style: AppTextStyle) {
+        self.style = style
+        _size = ScaledMetric(wrappedValue: style.size, relativeTo: style.relativeTo)
+    }
+
+    func body(content: Content) -> some View {
+        let font = AppFont.uiFont(size, style.weight)
+        let line = size * style.line / style.size
+        let text = content.font(Font(font)).tracking(size * style.tracking)
+        if #available(iOS 26, *) {
+            text.lineHeight(.exact(points: line))
+        } else {
+            // До iOS 26 SwiftUI позволяет только добавить интервал к высоте шрифта.
+            text.lineSpacing(max(0, line - font.lineHeight))
+        }
+    }
+}
+
+extension View {
+    func appText(_ style: AppTextStyle) -> some View {
+        modifier(AppTextModifier(style))
+    }
 }
 
 extension View {
@@ -117,10 +160,17 @@ extension View {
 
 /// Системные панели (навбар, таб-бар) остаются нативными; задаём только шрифт Onest и цвета бренда.
 enum SystemBars {
+    static let backIcon = "ic_chevron_left"
+
     static func configure() {
         let ink = UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0xF2EEF6) : UIColor(hex: 0x1F1B24) }
-        let large: [NSAttributedString.Key: Any] = [.font: AppFont.uiFont(34, 800), .foregroundColor: ink]
-        let inline: [NSAttributedString.Key: Any] = [.font: AppFont.uiFont(17, 700), .foregroundColor: ink]
+        let large: [NSAttributedString.Key: Any] = [.font: AppTextStyle.displaySmall.font, .foregroundColor: ink]
+        let inline: [NSAttributedString.Key: Any] = [.font: AppTextStyle.titleLarge.font, .foregroundColor: ink]
+
+        let tab = UITabBarItem.appearance()
+        for state: UIControl.State in [.normal, .selected] {
+            tab.setTitleTextAttributes([.font: AppTextStyle.labelSmall.font], for: state)
+        }
 
         let standard = UINavigationBarAppearance()
         standard.configureWithDefaultBackground()
@@ -130,9 +180,14 @@ enum SystemBars {
         edge.configureWithTransparentBackground()
         edge.largeTitleTextAttributes = large
         edge.titleTextAttributes = inline
+        let back = UIImage(named: backIcon)?.withRenderingMode(.alwaysTemplate)
+        for appearance in [standard, edge] {
+            appearance.setBackIndicatorImage(back, transitionMaskImage: back)
+        }
         let bar = UINavigationBar.appearance()
         bar.standardAppearance = standard
         bar.compactAppearance = standard
         bar.scrollEdgeAppearance = edge
+        bar.compactScrollEdgeAppearance = edge
     }
 }

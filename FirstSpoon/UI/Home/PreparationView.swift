@@ -6,7 +6,7 @@ struct PreparationView: View {
         ScrollView {
             VStack(spacing: 20) {
                 SharedArt(name: "readiness_highchair").frame(height: 152)
-                Text(L.s("rc_how_hint")).font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
+                Text(L.s("rc_how_hint")).appText(.bodyLarge).foregroundStyle(AppColors.inkMuted)
                 AppCard {
                     detail("chair", "tip", "chair")
                     Divider()
@@ -23,8 +23,8 @@ struct PreparationView: View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: icon).foregroundStyle(AppColors.primary).frame(width: 26)
             VStack(alignment: .leading, spacing: 6) {
-                Text(L.s("rc_" + key)).font(AppFont.titleMedium)
-                Text(L.s("rc_" + key + "_" + hint)).font(AppFont.bodyLarge)
+                Text(L.s("rc_" + key)).appText(.titleMedium)
+                Text(L.s("rc_" + key + "_" + hint)).appText(.bodyLarge)
             }
         }
     }
@@ -51,13 +51,13 @@ struct MilestoneSwitch: View {
             let enabled = child.profile.answers["six_month_reminder"] != "false"
             AppCard {
                 if app.reminderSettings.enabled {
-                    Toggle(L.s("rc_remind", UiLocale.dayMonth(day)), isOn: Binding(get: { enabled }, set: update))
-                    Text(L.s(enabled ? "rc_remind_on" : "rc_remind_off")).font(AppFont.bodyMedium)
+                    Toggle(L.s("rc_remind", UiLocale.dayMonth(day)), isOn: Binding(get: { enabled }, set: update)).appText(.titleMedium)
+                    Text(L.s(enabled ? "rc_remind_on" : "rc_remind_off")).appText(.bodyMedium)
                 } else {
-                    Text(L.s("rc_remind_global"))
-                    Button(L.s("rc_remind_enable")) { app.reminderSettings.setEnabled(true) }
+                    Text(L.s("rc_remind_global")).appText(.bodyLarge)
+                    Button(L.s("rc_remind_enable")) { app.reminderSettings.setEnabled(true) }.appText(.labelLarge)
                 }
-                if failed { Text(L.s("rc_error")).foregroundStyle(AppColors.alert) }
+                if failed { Text(L.s("rc_error")).appText(.bodyMedium).foregroundStyle(AppColors.alert) }
             }
         }
     }
@@ -89,7 +89,7 @@ struct ReadinessOverview: View {
             HStack(spacing: 12) {
                 ReadinessArt(code: code ?? "first").frame(width: 76, height: 76)
                 Text(L.s(titles[code ?? ""] ?? (early ? "rc_young" : count == 0 ? "rc_zero" : "rc_title")))
-                    .font(AppFont.titleLarge)
+                    .appText(.titleLarge)
             }
             if code == "too_early", let birth = child.birthDate {
                 Text(L.s("rc_when", UiLocale.dayMonthYear(birth.plusMonths(6))))
@@ -99,7 +99,7 @@ struct ReadinessOverview: View {
                 Text(early ? L.s("rc_young_hint") : L.s(count == 0 ? "rc_zero_hint" : "rc_two", child.name))
             }
             AppButton(L.s(code != nil ? "rc_result" : early ? "rc_date" : "rc_check"), kind: .soft, action: open)
-        }.font(AppFont.bodyLarge)
+        }.appText(.bodyLarge)
         .onAppear { Analytics.track(.readinessAction(action: "card_shown")) }
         if code == "too_early" { MilestoneSwitch(child: child) }
     }

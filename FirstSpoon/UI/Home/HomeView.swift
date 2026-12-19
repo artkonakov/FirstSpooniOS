@@ -85,6 +85,7 @@ struct HomeState {
 }
 
 struct HomeView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppContainer.self) private var app
     @Environment(Navigator.self) private var nav
 
@@ -113,8 +114,8 @@ struct HomeView: View {
                         HStack(spacing: 14) {
                             SharedArt(name: "readiness_highchair").frame(width: 56, height: 56)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(L.s("rc_how")).font(AppFont.titleMedium)
-                                Text(L.s("rc_how_hint")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                                Text(L.s("rc_how")).appText(.titleMedium)
+                                Text(L.s("rc_how_hint")).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
                             }
                             Spacer()
                             Chevron()
@@ -189,7 +190,7 @@ struct HomeView: View {
                     Button { app.plus.show("home") } label: {
                         HStack(spacing: 4) {
                             Image("ic_sparkles").resizable().scaledToFit().frame(width: 20, height: 20)
-                            Text(L.s("plus_short")).font(AppFont.labelMedium)
+                            Text(L.s("plus_short")).appText(.labelMedium)
                         }.fixedSize()
                     }
                 }
@@ -198,17 +199,18 @@ struct HomeView: View {
         }
     }
     private func progressCard(_ item: ProgressItem, note: String? = nil) -> some View {
-        ProductCard(productId: item.productId, name: item.name, onTap: { nav.open(.product(item.productId)) }) {
-            if item.status != .allergy && item.status != .excluded {
+        let trailingStatus = (item.status == .allergy || item.status == .excluded) && typeSize <= .large
+        return ProductCard(productId: item.productId, name: item.name, onTap: { nav.open(.product(item.productId)) }) {
+            if !trailingStatus {
                 StatusBadge(status: item.status, tries: item.tries)
             }
         } trailing: {
-            if item.status == .allergy || item.status == .excluded {
-                StatusBadge(status: item.status, tries: item.tries)
+            if trailingStatus {
+                StatusBadge(status: item.status, tries: item.tries).fixedSize()
             }
             Chevron()
         } footer: {
-            if let note { Text(note).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted) }
+            if let note { Text(note).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted) }
         }
     }
 }
@@ -229,7 +231,7 @@ private struct TodayCard: View {
                                 item.showTrialNumber ? L.s("home_today_series", item.tries, FeedingRules.seriesTarget) : nil
                             HStack(spacing: 6) {
                                 Text([item.time.map(UiLocale.time), status].compactMap { $0 }.joined(separator: " · "))
-                                    .font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                                    .appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
                                 if item.status == .reaction && item.reaction != .reaction && item.reaction != .unsure {
                                     Image("ic_warning_fill").resizable().frame(width: 16, height: 16)
                                         .foregroundStyle(AppColors.alert).accessibilityLabel(L.s("status_reaction"))
@@ -243,7 +245,7 @@ private struct TodayCard: View {
                     },
                     verticalInset: 12, footer: {
                         VStack(alignment: .leading, spacing: 10) {
-                            if item.refused { Text(L.s("amount_refused")) } else {
+                            if item.refused { Text(L.s("amount_refused")).appText(.bodyMedium) } else {
                             HStack(spacing: 10) {
                                 chip(.good, "reaction_none")
                                 chip(.reaction, "reaction_yes")
@@ -280,7 +282,7 @@ struct ChildMenu: View {
             if let child = app.diary.activeChild {
                 HStack(spacing: 6) {
                     ChildAvatar(child: child, size: 32)
-                    Text(child.name).font(AppFont.labelLarge).lineLimit(1).truncationMode(.tail)
+                    Text(child.name).appText(.titleLarge).lineLimit(1).truncationMode(.tail)
                     Image(systemName: "chevron.down").font(.caption)
                 }.foregroundStyle(AppColors.ink)
             }

@@ -304,18 +304,11 @@ struct OnboardingStepView: View {
         }
         .appScreen()
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden()
         .toolbar {
             // «Назад» с первого шага — на приветствие: только гость при первом знакомстве (`canReturnToWelcome`).
-            if !isFirst || app.canReturnToWelcome {
+            if isFirst && app.canReturnToWelcome {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        if isFirst { app.auth.returnToWelcome() }
-                        else if path.last == step { path.removeLast() }
-                    } label: {
-                        Image("ic_chevron_left").resizable().scaledToFit().frame(width: 24, height: 24)
-                    }
-                    .accessibilityLabel(L.s("back"))
+                    StepBackButton { app.auth.returnToWelcome() }
                 }
             }
             if step.skippable && !model.hasAnswer(step) {
@@ -437,7 +430,7 @@ struct BirthDatePicker: View {
         VStack(alignment: .leading, spacing: 16) {
             if let value {
                 Text(Labels.ageText(Child(id: "", name: name, birthDate: value)))
-                    .font(AppFont.titleLarge).foregroundStyle(AppColors.primary)
+                    .appText(.titleLarge).foregroundStyle(AppColors.primary)
             }
             AppCard(padding: EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)) {
                 DatePicker("", selection: Binding(

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<g transform="translate(24.2389 23.2833) rotate(0) scale(0.95556 0.95556) translate(-24 -24)">
+<g transform="translate(24 24) rotate(25) scale(1 1) translate(-24 -24)">
+<g transform="translate(24 24) rotate(0) scale(1 1) translate(-24 -24)">
+<path fill="#3F3C68" d="M24 3C10 3 2 12 2 25C2 35 8 44 15 45C21 46 22 40 19 34C17 29 19 26 24 26C29 26 31 29 29 34C26 40 27 46 33 45C40 44 46 35 46 25C46 12 38 3 24 3Z"/><path fill="#6265AF" d="M24 3C10 3 2 12 2 24C2 33 9 40 15 40Q20 40 18 34C15 26 18 22 24 22C30 22 33 26 30 34Q28 40 33 40C39 40 46 33 46 24C46 12 38 3 24 3Z"/>
+</g><g transform="translate(24 21) rotate(0) scale(0.91 0.87) translate(-24 -24)">
+<path fill="#F0685C" d="M24 3C10 3 2 12 2 25C2 35 8 44 15 45C21 46 22 40 19 34C17 29 19 26 24 26C29 26 31 29 29 34C26 40 27 46 33 45C40 44 46 35 46 25C46 12 38 3 24 3Z"/><path fill="#FF9977" d="M24 3C10 3 2 12 2 24C2 33 9 40 15 40Q20 40 18 34C15 26 18 22 24 22C30 22 33 26 30 34Q28 40 33 40C39 40 46 33 46 24C46 12 38 3 24 3Z"/>
+</g><path fill="none" stroke="#FFF2D7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M20 8Q18 14 9 17M17 19Q15 23 7 25M15 27Q14 29 11.5 31"/><g transform="translate(24 24) rotate(0) scale(-1 1) translate(-24 -24)">
+<path fill="none" stroke="#FFF2D7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M20 8Q18 14 9 17M17 19Q15 23 7 25M15 27Q14 29 11.5 31"/>
+</g><ellipse fill="#F0685C" cx="24" cy="16" rx="4.7" ry="4.3" transform="rotate(0 24 16)"/><ellipse fill="#F5FBFF" cx="24" cy="15.5" rx="3.8" ry="3.5" transform="rotate(0 24 15.5)"/><ellipse fill="#FF9977" cx="24" cy="15.5" rx="1.6" ry="1.6" transform="rotate(0 24 15.5)"/>
+</g>
+</g>
+</svg>

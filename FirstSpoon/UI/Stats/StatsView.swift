@@ -31,8 +31,8 @@ struct StatsView: View {
                 let allergens = Set(known.flatMap { app.catalog.catalog.productsById[$0]?.allergenIds ?? [] })
                 AppCard(spacing: 14) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(L.plural("stats_known_foods", known.count, known.count)).font(AppFont.headlineMedium)
-                        Text(L.plural("stats_already_familiar", known.count)).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                        Text(L.plural("stats_known_foods", known.count, known.count)).appText(.headlineMedium)
+                        Text(L.plural("stats_already_familiar", known.count)).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
                     }
                     let fraction = min(CGFloat(known.count) / CGFloat(FeedingRules.introductionGoal), 1)
                     GeometryReader { geo in
@@ -77,8 +77,8 @@ struct StatsView: View {
 
     private func metric(_ value: Int, _ key: String) -> some View {
         VStack(alignment: .leading) {
-            Text(String(value)).font(AppFont.headlineSmall)
-            Text(L.s(key)).font(AppFont.bodySmall).fixedSize(horizontal: false, vertical: true).foregroundStyle(AppColors.inkMuted)
+            Text(String(value)).appText(.headlineSmall)
+            Text(L.s(key)).appText(.bodySmall).fixedSize(horizontal: false, vertical: true).foregroundStyle(AppColors.inkMuted)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -94,10 +94,10 @@ private struct CalendarCard: View {
 
     var body: some View {
         AppCard(spacing: 0) {
-            Text(L.s("stats_chart_title")).font(AppFont.titleLarge)
+            Text(L.s("stats_chart_title")).appText(.titleLarge)
             if months.allSatisfy({ $0.totalTries == 0 }) {
                 Text(L.s("stats_chart_empty"))
-                    .font(AppFont.bodyLarge)
+                    .appText(.bodyLarge)
                     .foregroundStyle(AppColors.inkMuted)
                     .padding(.vertical, 48)
             } else if let month {
@@ -125,7 +125,7 @@ private struct CalendarCard: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
                 ForEach(Array(weekdays.enumerated()), id: \.offset) { _, day in
-                    Text(day).font(AppFont.labelSmall).dynamicTypeSize(...DynamicTypeSize.xxLarge).foregroundStyle(AppColors.inkFaint)
+                    Text(day).appText(.labelSmall).dynamicTypeSize(...DynamicTypeSize.xxLarge).foregroundStyle(AppColors.inkFaint)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -146,7 +146,7 @@ private struct CalendarCard: View {
         }
         .padding(.top, 14)
         Text("\(L.s("stats_tries_total", month.totalTries)) · \(L.s("stats_days_active", month.activeDays))")
-            .font(AppFont.bodyMedium)
+            .appText(.bodyMedium)
             .foregroundStyle(AppColors.inkMuted)
             .padding(.top, 14)
     }
@@ -172,12 +172,12 @@ private struct CalendarCard: View {
 
     @ViewBuilder
     private func dayCell(_ cell: FeedingStats.CalendarCell) -> some View {
-        // Прямоугольники, а не квадраты: ширина по сетке 7, высота фиксированная; номер даты чуть ниже верха.
+        // Прямоугольники, а не квадраты: ширина по сетке 7, минимальная высота 40; номер даты чуть ниже верха.
         let reaction = cell.bar?.hasReaction == true
         let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         VStack(spacing: 0) {
             Text("\(cell.date.day)")
-                .font(.system(size: 10, weight: .semibold))
+                .appText(.calendarNumber)
                 .foregroundStyle(reaction ? AppColors.alert : AppColors.inkMuted)
                 .padding(.top, 4)
             Spacer(minLength: 0)
@@ -186,7 +186,7 @@ private struct CalendarCard: View {
                     ProductThumb(productId: productId, name: name(productId), size: 24, background: nil)
                     if bar.tries > 1 {
                         Text("+\(bar.tries - 1)")
-                            .font(.system(size: 9, weight: .bold))
+                            .appText(.calendarNumber)
                             .foregroundStyle(AppColors.surface)
                             .padding(.horizontal, 3)
                             .background(AppColors.primary, in: Capsule())
@@ -196,7 +196,8 @@ private struct CalendarCard: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 40)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .frame(minHeight: 40)
         .background(shape.fill(reaction ? AppColors.alertSoft : AppColors.surfaceSoft))
         .overlay {
             if reaction {
@@ -219,7 +220,7 @@ private struct LegendDot: View {
     var body: some View {
         HStack(spacing: 6) {
             Circle().fill(color).overlay(Circle().strokeBorder(AppColors.line, lineWidth: color == AppColors.surfaceSoft ? 1 : 0)).frame(width: 10, height: 10)
-            Text(label).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted).fixedSize(horizontal: false, vertical: true)
+            Text(label).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

@@ -56,7 +56,7 @@ struct RecipesView: View {
                     let reference = selection.matches.filter { !$0.forChild }
                     if !recommended.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(L.s("recipes_one_meal")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                            Text(L.s("recipes_one_meal")).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
                         }
                         grid(recommended)
                     } else if let notice = selection.notice {
@@ -67,13 +67,13 @@ struct RecipesView: View {
                                    button: "recipes_open_products", action: onOpenProducts)
                     }
                     if !reference.isEmpty {
-                        SectionTitle(L.s("recipes_for_reference"))
+                        Text(L.s("recipes_for_reference")).appText(.titleLarge).padding(.top, 20).accessibilityAddTraits(.isHeader)
                         grid(reference)
                     } else if recommended.isEmpty {
-                        Text(L.s("recipes_no_available")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                        Text(L.s("recipes_no_available")).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
                     }
                 } else {
-                    Text(L.s("recipes_catalog_error")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                    Text(L.s("recipes_catalog_error")).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
                 }
             }
             .padding(.horizontal, screenPadding)
@@ -93,11 +93,11 @@ struct RecipesView: View {
                 AppCard(padding: EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12),
                         spacing: 8, onTap: { nav.open(.recipe(match.id)) }) {
                     RecipeCover(recipeId: match.id, height: 104, radius: 14)
-                    Text(match.recipe.title.value()).font(AppFont.titleMedium).foregroundStyle(AppColors.ink)
+                    Text(match.recipe.title.value()).appText(.titleMedium).foregroundStyle(AppColors.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(L.s("recipes_minutes", match.recipe.minutes)).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                    Text(L.s("recipes_minutes", match.recipe.minutes)).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
                     let caption = match.forChild ? (match.favoriteCount > 0 ? "recipes_favorite" : "recipes_known") : "recipes_reference"
-                    Text(L.s(caption)).font(AppFont.labelMedium)
+                    Text(L.s(caption)).appText(.labelMedium)
                         .foregroundStyle(match.forChild ? AppColors.primary : AppColors.inkMuted)
                 }
                 .accessibilityIdentifier("recipe-\(match.id)")
@@ -107,8 +107,8 @@ struct RecipesView: View {
 
     private func noticeCard(title: String, message: String, button: String, action: @escaping () -> Void) -> some View {
         AppCard(spacing: 10) {
-            Text(L.s(title)).font(AppFont.titleMedium)
-            Text(L.s(message)).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+            Text(L.s(title)).appText(.titleLarge)
+            Text(L.s(message)).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
             AppButton(L.s(button), kind: .soft, size: .medium, action: action)
         }
     }
@@ -128,7 +128,7 @@ struct RecipeDetailView: View {
                 if let match {
                     details(match, notice: selection?.notice)
                 } else {
-                    Text(L.s("recipes_unavailable")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                    Text(L.s("recipes_unavailable")).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
                 }
             }
             .padding(.horizontal, screenPadding)
@@ -151,19 +151,20 @@ struct RecipeDetailView: View {
         let recipe = match.recipe
         let catalog = app.catalog.catalog.productsById
         return Group {
-            VStack(alignment: .leading, spacing: 6) {
-                SectionTitle(recipe.title.value())
+            VStack(alignment: .leading, spacing: 4) {
+                Text(recipe.title.value()).appText(.headlineMedium).foregroundStyle(AppColors.ink)
+                    .padding(.top, 20).accessibilityAddTraits(.isHeader)
                 Text(L.s("recipes_minutes", recipe.minutes)).foregroundStyle(AppColors.inkMuted)
                 Text(L.s("recipes_portions", recipe.portions)).foregroundStyle(AppColors.inkMuted)
             }
-            .font(AppFont.bodyMedium)
+            .appText(.bodyMedium)
             RecipeCover(recipeId: id, height: 200, radius: AppRadius.large)
             section("recipes_ingredients") {
                 ForEach(recipe.ingredients) { ingredient in
                     HStack {
                         Text(catalog[ingredient.productId]?.name ?? ingredient.productId)
                         Spacer()
-                        Text(L.s("recipes_grams", ingredient.grams)).foregroundStyle(AppColors.inkMuted)
+                        Text(L.s("recipes_grams", ingredient.grams)).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
                     }
                 }
             }
@@ -171,35 +172,35 @@ struct RecipeDetailView: View {
                 ForEach(Array(recipe.steps.enumerated()), id: \.offset) { index, step in
                     Text("\(index + 1). \(step.value())")
                 }
-                if match.forChild { Text(L.s("recipes_split")).foregroundStyle(AppColors.primary) }
+                if match.forChild { Text(L.s("recipes_split")).appText(.titleSmall).foregroundStyle(AppColors.primary) }
             }
             if match.forChild {
                 section("recipes_serving") {
-                    Text(L.s("recipes_texture_hint")).foregroundStyle(AppColors.inkMuted)
+                    Text(L.s("recipes_texture_hint")).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
                     HStack {
                         ForEach(recipe.textures, id: \.self) { option in
                             AppButton(L.s(option == .puree ? "recipes_texture_puree" : "recipes_texture_mash"),
                                       kind: texture == option ? .primary : .soft, size: .medium) { texture = option }
                         }
                     }
-                    if let texture { Text(L.s(texture == .puree ? "recipes_serve_puree" : "recipes_serve_mash")) }
+                    if let texture { Text(L.s(texture == .puree ? "recipes_serve_puree" : "recipes_serve_mash")).appText(.bodyMedium) }
                 }
             } else {
                 section("recipes_reference") {
                     let message = match.hasMealReaction ? "recipe_meal_previous_reaction" : notice?.message ?? "recipes_not_match"
-                    Text(L.s(message)).foregroundStyle(AppColors.inkMuted)
+                    Text(L.s(message)).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
                 }
             }
             if app.diary.activeChild?.profile.knownAllergens.isEmpty == false || app.diary.marks.values.contains(.allergy) {
-                Text(L.s("recipes_check_labels")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                Text(L.s("recipes_check_labels")).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
             }
         }
     }
 
     private func section<C: View>(_ key: String, @ViewBuilder content: @escaping () -> C) -> some View {
         AppCard(spacing: 10) {
-            Text(L.s(key)).font(AppFont.titleMedium)
-            content().font(AppFont.bodyLarge)
+            Text(L.s(key)).appText(.titleLarge)
+            content().appText(.bodyLarge)
         }
     }
 }

@@ -30,7 +30,7 @@ struct AssistantAnswerText: View {
             link.underlineStyle = .single
             answer += AttributedString(" · ") + link
         }
-        return Text(answer).font(AppFont.bodyLarge)
+        return Text(answer).appText(.bodyLarge)
             .foregroundStyle(reply.kind == "urgent" ? AppColors.alert : AppColors.ink)
             .textSelection(.enabled)
             .environment(\.openURL, OpenURLAction { url in

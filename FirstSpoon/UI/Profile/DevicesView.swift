@@ -38,10 +38,10 @@ struct DevicesView: View {
                     }
                 }
                 if devices.count == 1 && devices[0].current && !working && !failed {
-                    Text(L.s("devices_empty")).font(AppFont.bodyMedium)
+                    Text(L.s("devices_empty")).appText(.bodyMedium)
                 }
                 if failed {
-                    Text(L.s("devices_error")).font(AppFont.bodyMedium).foregroundStyle(AppColors.alert)
+                    Text(L.s("devices_error")).appText(.bodyMedium).foregroundStyle(AppColors.alert)
                     ActionRow(title: L.s("assistant_retry")) { Task { await load() } }
                 }
                 if working { ProgressView() }

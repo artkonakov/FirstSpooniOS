@@ -191,7 +191,7 @@ struct EntryView: View {
                     }
                 }
                 if model.amount != .refused { section(app.diary.activeChild?.sex == .female ? "entry_reaction_girl" : "entry_reaction") {
-                    if model.reaction == Reaction.none { Text(Labels.label(Reaction.none)) }
+                    if model.reaction == Reaction.none { Text(Labels.label(Reaction.none)).appText(.bodyMedium) }
                     ReactionChoices { r in
                         ChoiceTile(label: Labels.label(r), selected: model.reaction == r, illustration: Labels.illustration(r)) { model.toggleReaction(r) }
                     }
@@ -204,7 +204,7 @@ struct EntryView: View {
                                 AppChip(label: Labels.label(s), selected: model.symptoms.contains(s)) { model.toggleSymptom(s) }
                             }
                         }
-                        Text(L.s("entry_photos_reaction_hint")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                        Text(L.s("entry_photos_reaction_hint")).appText(.bodyMedium).foregroundStyle(AppColors.inkMuted)
                             .padding(.leading, 6)
                     }
                 }

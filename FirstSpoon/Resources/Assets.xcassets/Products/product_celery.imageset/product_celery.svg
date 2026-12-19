@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<g transform="translate(23.6709 26.1939) rotate(0) scale(0.87755 0.87755) translate(-24 -24)">
+<g transform="translate(14 24) rotate(-19) scale(1 1) translate(-24 -24)">
+<g transform="translate(24 29) rotate(90) scale(0.83 0.37) translate(-24 -24)">
+<path fill="#86BC38" d="M15 11Q24 10 33 11C50 11 50 37 33 37Q24 38 15 37C-2 37 -2 11 15 11Z"/><path fill="#C5E657" d="M15 11Q24 10 33 11C44 11 42 31 29 31Q21 32 12 31C-1 31 1 11 15 11Z"/>
+</g><g transform="translate(24 9) rotate(-43) scale(0.39 0.33540000000000003) translate(-24 -24)">
+<path fill="#27865B" d="M5 42C1 19 15 4 43 4Q46 45 5 42Z"/><path fill="#51AE50" d="M5 42C1 19 15 4 43 4Q21 18 5 42Z"/>
+</g>
+</g><g transform="translate(34 24) rotate(19) scale(1 1) translate(-24 -24)">
+<g transform="translate(24 29) rotate(90) scale(0.83 0.37) translate(-24 -24)">
+<path fill="#86BC38" d="M15 11Q24 10 33 11C50 11 50 37 33 37Q24 38 15 37C-2 37 -2 11 15 11Z"/><path fill="#C5E657" d="M15 11Q24 10 33 11C44 11 42 31 29 31Q21 32 12 31C-1 31 1 11 15 11Z"/>
+</g><g transform="translate(24 9) rotate(-43) scale(0.39 0.33540000000000003) translate(-24 -24)">
+<path fill="#176957" d="M5 42C1 19 15 4 43 4Q46 45 5 42Z"/><path fill="#30955B" d="M5 42C1 19 15 4 43 4Q21 18 5 42Z"/>
+</g>
+</g><g transform="translate(24 22) rotate(0) scale(1 1) translate(-24 -24)">
+<g transform="translate(24 29) rotate(90) scale(0.83 0.37) translate(-24 -24)">
+<path fill="#86BC38" d="M15 11Q24 10 33 11C50 11 50 37 33 37Q24 38 15 37C-2 37 -2 11 15 11Z"/><path fill="#C5E657" d="M15 11Q24 10 33 11C44 11 42 31 29 31Q21 32 12 31C-1 31 1 11 15 11Z"/>
+</g><g transform="translate(24 9) rotate(-43) scale(0.39 0.33540000000000003) translate(-24 -24)">
+<path fill="#56A338" d="M5 42C1 19 15 4 43 4Q46 45 5 42Z"/><path fill="#97D947" d="M5 42C1 19 15 4 43 4Q21 18 5 42Z"/>
+</g>
+</g>
+</g>
+</svg>

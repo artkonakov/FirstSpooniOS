@@ -60,10 +60,10 @@ private struct ReadinessForm: View {
                             let label = L.s(prefix + "_" + (code == "not_sure" ? "unknown" : code))
                             ChoiceRow(label: label, selected: answers[key] == code) { answers[key] = code }
                         }
-                        if error { Text(L.s("rc_error")).foregroundStyle(AppColors.alert) }
+                        if error { Text(L.s("rc_error")).appText(.bodyLarge).foregroundStyle(AppColors.alert) }
                     }
                 } else {
-                    Text(L.s("rc_missing"))
+                    Text(L.s("rc_missing")).appText(.bodyLarge)
                     AppButton(L.s("rc_add_birth")) { Analytics.track(.readinessAction(action: "edit_profile")); nav.open(.child(child.id)) }
                 }
             }.padding(screenPadding)
@@ -80,7 +80,7 @@ private struct ReadinessForm: View {
         .toolbar {
             if index > 0 && result == nil {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { index -= 1 } label: { Image("ic_arrow_back") }.accessibilityLabel(L.s("back"))
+                    StepBackButton { index -= 1 }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { nav.back() } label: { Image("ic_close") }.accessibilityLabel(L.s("close"))
@@ -116,20 +116,20 @@ private struct ReadinessForm: View {
         switch outcome {
         case "ready":
             ScreenTitle(text: L.s(started ? "rc_started" : "rc_ready"), subtitle: L.s("rc_ready_hint"))
-            Text(L.s(answers["food_interest"] == "yes" ? "rc_watch" : "rc_interest_wait")).font(.headline)
-            Text(L.s("rc_watch_hint"))
+            Text(L.s(answers["food_interest"] == "yes" ? "rc_watch" : "rc_interest_wait")).appText(.headlineSmall)
+            Text(L.s("rc_watch_hint")).appText(.bodyLarge)
         case "too_early":
             ScreenTitle(text: L.s("rc_early"), subtitle: L.s("rc_when", UiLocale.dayMonthYear(milestone)))
             MilestoneSwitch(child: child)
         case "check":
             let hint = term == "not_sure" ? "rc_term_check" : term == "no" ? "rc_premature" : early ? "rc_early_food" : "rc_swallow_check"
             ScreenTitle(text: L.s("rc_doctor"), subtitle: L.s(hint))
-            Text(L.s("rc_ask")).font(.headline)
-            Text(L.s(term == "yes" ? "rc_ask_trials" : "rc_ask_term"))
+            Text(L.s("rc_ask")).appText(.headlineSmall)
+            Text(L.s(term == "yes" ? "rc_ask_trials" : "rc_ask_term")).appText(.bodyLarge)
         default:
             let key = outcome == "observe" ? "rc_unsure" : "rc_skills"
             ScreenTitle(text: L.s(key), subtitle: L.s(key + "_hint"))
-            Text(L.s(started ? "rc_retry_started" : "rc_retry_hint"))
+            Text(L.s(started ? "rc_retry_started" : "rc_retry_hint")).appText(.bodyLarge)
         }
     }
 

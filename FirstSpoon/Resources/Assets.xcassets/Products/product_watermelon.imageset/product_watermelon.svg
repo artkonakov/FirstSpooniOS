@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<g transform="translate(27.1968 26.57) rotate(0) scale(1.00292 1.00292) translate(-24 -24)">
+<g transform="translate(24 24) rotate(-18) scale(1 1) translate(-24 -24)">
+<g transform="translate(24 24) rotate(0) scale(1 1) translate(-24 -24)">
+<path fill="#27865B" d="M2 12H46C43 45 5 45 2 12Z"/><path fill="#51AE50" d="M2 12H39C35 38 6 40 2 12Z"/>
+</g><path fill="#FFF1AE" d="M5 12H43C40 40 8 40 5 12Z"/><path fill="#FF6256" d="M7 12H41C37 36 11 36 7 12Z"/><ellipse fill="#613B35" cx="15" cy="18" rx="1.4" ry="2.4" transform="rotate(-24 15 18)"/><ellipse fill="#613B35" cx="24" cy="23" rx="1.4" ry="2.4" transform="rotate(0 24 23)"/><ellipse fill="#613B35" cx="33" cy="18" rx="1.4" ry="2.4" transform="rotate(24 33 18)"/>
+</g>
+</g>
+</svg>
