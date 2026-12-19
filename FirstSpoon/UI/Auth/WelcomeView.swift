@@ -33,26 +33,32 @@ struct WelcomeView: View {
     @State private var document: URL?
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .appScreen()
+        .toolbar(.hidden, for: .navigationBar)
+        .sheet(item: $document) { SafariView(url: $0).ignoresSafeArea() }
+    }
+
+    private var content: some View {
         VStack(spacing: 0) {
+            Text(L.s("welcome_app_name")).font(AppFont.titleLarge).foregroundStyle(AppColors.ink)
             Spacer()
-            Text("🥄").font(.system(size: 96))
-            Text(L.s("welcome_title")).font(AppFont.displaySmall).foregroundStyle(AppColors.ink)
-                .multilineTextAlignment(.center).padding(.top, 24)
-            Text(L.s("welcome_subtitle")).font(AppFont.onest(20, 400)).foregroundStyle(AppColors.inkMuted)
-                .multilineTextAlignment(.center).padding(.top, 14)
-            Spacer().frame(maxHeight: .infinity).layoutPriority(-1)
+            Image("first_foods_bowl").resizable().scaledToFit().frame(maxWidth: 264, maxHeight: 205)
+                .accessibilityHidden(true)
+            Text(L.s("welcome_intro_title")).font(AppFont.headlineSmall).foregroundStyle(AppColors.ink)
+                .multilineTextAlignment(.center).padding(.top, 20).frame(maxWidth: 360)
             Spacer()
             VStack(spacing: 16) {
                 AppButton(L.s("welcome_continue"), action: onContinue)
-                TextLink(L.s("welcome_have_account"), action: onLogin)
+                AppButton(L.s("welcome_have_account"), kind: .ghost, action: onLogin)
                 legal
             }
         }
         .padding(.horizontal, screenPadding)
         .padding(.vertical, 16)
-        .appScreen()
-        .toolbar(.hidden, for: .navigationBar)
-        .sheet(item: $document) { SafariView(url: $0).ignoresSafeArea() }
     }
 
     /// «Продолжая, вы принимаете условия использования и политику конфиденциальности» — ссылки открываются внутри приложения.

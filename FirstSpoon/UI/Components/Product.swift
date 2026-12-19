@@ -43,7 +43,7 @@ struct ProductPill: View {
         Button(action: onTap) {
             HStack(spacing: 8) {
                 ProductThumb(productId: productId, name: name, size: 28)
-                Text(name).font(AppFont.labelMedium).foregroundStyle(foreground).lineLimit(1)
+                Text(name).font(AppFont.labelMedium).foregroundStyle(foreground).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
@@ -67,13 +67,13 @@ struct Badge: View {
     let background: Color
     var icon: String?
     var body: some View {
-        HStack(spacing: 6) {
-            if let icon { Image(icon).font(.system(size: 15, weight: .bold)) }
-            Text(text).font(AppFont.labelMedium).lineLimit(1)
+        HStack(spacing: 5) {
+            if let icon { Image(icon).resizable().scaledToFit().frame(width: 14, height: 14) }
+            Text(text).font(AppFont.labelMedium).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(color)
-        .padding(.horizontal, 12)
-        .frame(height: 32)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4).frame(minHeight: 28)
         .background(background, in: Capsule())
     }
 }
@@ -104,7 +104,7 @@ struct StatusBadge: View {
                 Dots(filled: tries, total: FeedingRules.seriesTarget, color: AppColors.progress)
                 Text(L.s("series_of", tries, FeedingRules.seriesTarget)).font(AppFont.labelMedium).foregroundStyle(AppColors.progress)
             }
-            .padding(.horizontal, 12).frame(height: 32)
+            .padding(.horizontal, 12).frame(minHeight: 32)
             .background(AppColors.progressSoft, in: Capsule())
         case .introduced:
             Badge(text: L.s("status_introduced"), color: AppColors.good, background: AppColors.goodSoft, icon: "ic_check_circle_fill")
@@ -120,15 +120,24 @@ struct StatusBadge: View {
 
 /// Строка продукта: превью, название, `supporting` под названием, `trailing` справа.
 struct ProductRow<Supporting: View, Trailing: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let productId: String
     let name: String
+    var liked = false
     @ViewBuilder var supporting: () -> Supporting
     @ViewBuilder var trailing: () -> Trailing
 
     var body: some View {
         HStack(spacing: 16) {
-            ProductThumb(productId: productId, name: name)
-            VStack(alignment: .leading, spacing: 8) {
+            ProductThumb(productId: productId, name: name, size: typeSize.isAccessibilitySize ? 40 : 56)
+                .overlay(alignment: .bottomTrailing) {
+                    if liked {
+                        Image("ic_heart_fill").resizable().scaledToFit().frame(width: 18, height: 18)
+                            .foregroundStyle(AppColors.alert).padding(3).background(AppColors.surface, in: Circle())
+                            .offset(x: 5, y: 5).accessibilityLabel(L.s("filter_favorites"))
+                    }
+                }
+            VStack(alignment: .leading, spacing: 4) {
                 Text(name).font(AppFont.titleMedium).foregroundStyle(AppColors.ink).multilineTextAlignment(.leading)
                 supporting()
             }
@@ -143,13 +152,14 @@ struct ProductCard<Supporting: View, Trailing: View, Footer: View>: View {
     let productId: String
     let name: String
     var onTap: (() -> Void)?
+    var liked = false
     @ViewBuilder var supporting: () -> Supporting
     @ViewBuilder var trailing: () -> Trailing
     @ViewBuilder var footer: () -> Footer
 
     var body: some View {
-        AppCard(padding: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16), onTap: onTap) {
-            ProductRow(productId: productId, name: name, supporting: supporting, trailing: trailing)
+        AppCard(padding: EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16), spacing: 10, onTap: onTap) {
+            ProductRow(productId: productId, name: name, liked: liked, supporting: supporting, trailing: trailing)
             footer()
         }
     }
@@ -194,8 +204,8 @@ struct ChildAvatarPlaceholder: View {
     let sex: Sex?
     var size: CGFloat = 56
     var body: some View {
-        Text(sex.map(Labels.emoji) ?? "👶")
-            .font(.system(size: size * 0.5))
+        SharedArt(name: sex.map { $0 == .male ? "onboarding_boy" : "onboarding_girl" } ?? "onboarding_baby")
+            .padding(size * 0.09)
             .frame(width: size, height: size)
             .background(AppColors.primarySoft, in: Circle())
     }

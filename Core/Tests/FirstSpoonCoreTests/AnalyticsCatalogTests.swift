@@ -12,7 +12,7 @@ final class AnalyticsCatalogTests: XCTestCase {
         let names = AnalyticsEvent.allNames
         XCTAssertFalse(names.isEmpty)
         XCTAssertEqual(names.count, Set(names).count, "повторяющиеся имена")
-        for n in names { XCTAssertNotNil(n.range(of: "^[a-z][a-z0-9_]{1,63}$", options: .regularExpression), n) }
+        for n in names where n != "COMPLETED_REGISTRATION" { XCTAssertNotNil(n.range(of: "^[a-z][a-z0-9_]{1,63}$", options: .regularExpression), n) }
     }
 
     func testEveryEventIsDocumentedAndEveryDocumentedEventExists() throws {
@@ -38,9 +38,43 @@ final class AnalyticsCatalogTests: XCTestCase {
             .assistantFeedbackTapped(vote: .like),
             .welcomeShown, .guestStarted, .login(fromGuest: true), .emailLinked, .logout, .accountDeleted,
             .onboardingStep(step: "name"), .onboardingBackToWelcome, .onboardingCompleted(readiness: .ready, knownFoods: 0), .readyMarked, .childAdded, .entryAdded(food: .custom), .productMarked(mark: .known), .customProductAdded,
-            .recommendationRecord, .recommendationOther, .statsOpened,
+            .feedingHandoff(action: "preview_opened"), .recommendationRecord, .recommendationOther, .statsOpened,
             .diaryExported(photos: "none"), .entryPhotoAdded, .childPhotoSet, .customProductPhotoSet, .networkBlockedShown,
             .paywallOpened, .purchaseStarted(product: "p"), .purchaseCompleted(product: "p"), .purchaseFailed(product: "p"), .restoreTapped,
+            .completedRegistration,
+            .onboardingOptionSaved(option: .sex(.male)),
+            .recipeMealSaved(editing: false, ingredients: 1, meal: nil, amount: nil),
+            .readinessOpened(source: "home"),
+            .readinessStep(position: 1),
+            .readinessAction(action: "completed"),
+            .paywallClosed(source: "profile"),
+            .testPlusStarted,
+            .testPlusExpired,
+            .premiumFeatureUsed(feature: "pdf", access: "subscription"),
+            .premiumFeatureLocked(feature: "article"),
+            .firstEntryAdded,
+            .secondFeedingDay,
+            .firstProductIntroduced,
+            .entryFormOpened(source: "edit"),
+            .entryFormAbandoned(source: "edit"),
+            .entrySaveFailed(source: "edit"),
+            .recommendationShown,
+            .recommendationOpened,
+            .articleOpened(article: "start"),
+            .articleRead(article: "start"),
+            .recipeOpened(recipe: "pear"),
+            .catalogSearch,
+            .catalogSearchEmpty,
+            .catalogFilterUsed(filter: "all"),
+            .notificationPermissionResult(granted: true),
+            .reminderEnabled,
+            .reminderSentOnboarding,
+            .reminderOpenedOnboarding,
+            .reminderSent(kind: "series"),
+            .reminderOpened(kind: "series"),
+            .loginCodeRequested(link: true),
+            .loginCodeFailed(link: true, stage: "request"),
+            .loginCodeResent(link: true),
         ]
         XCTAssertEqual(samples.map(\.name), AnalyticsEvent.allNames)
     }
@@ -54,20 +88,15 @@ final class AnalyticsCatalogTests: XCTestCase {
         let names = re.matches(in: source, range: NSRange(source.startIndex..., in: source))
             .map { String(source[Range($0.range(at: 1), in: source)!]) }
         let androidOnlyEvents = [
-            "COMPLETED_REGISTRATION", "MAIN_EVENT", "onboarding_option_saved", "recipe_meal_saved",
-            "purchase_cancelled", "purchase_revenue", "restore_finished", "feeding_handoff",
-            "readiness_opened", "readiness_step", "readiness_action",
-            "paywall_closed", "paywall_load_failed", "paywall_offer_selected",
-            "paywall_skipped", "trial_started", "test_plus_started",
-            "test_plus_expired", "premium_feature_used", "premium_feature_locked",
-            "first_entry_added", "second_feeding_day", "first_product_introduced",
-            "entry_form_opened", "entry_form_abandoned", "entry_save_failed",
-            "recommendation_shown", "recommendation_opened", "article_opened",
-            "article_read", "recipe_opened", "catalog_search",
-            "catalog_search_empty", "catalog_filter_used", "serving_guide_opened",
-            "notification_permission_result", "reminder_enabled", "reminder_sent_onboarding",
-            "reminder_opened_onboarding", "reminder_sent", "reminder_opened",
-            "login_code_requested", "login_code_failed", "login_code_resent",
+            "MAIN_EVENT",
+            "purchase_cancelled",
+            "purchase_revenue",
+            "restore_finished",
+            "paywall_load_failed",
+            "paywall_offer_selected",
+            "paywall_skipped",
+            "trial_started",
+            "serving_guide_opened",
         ]
         XCTAssertEqual((AnalyticsEvent.allNames + androidOnlyEvents).sorted(), names.sorted(),
                        "общий каталог или список событий только для Android изменился")

@@ -10,17 +10,21 @@ final class EntryViewModel {
     var time = LocalDateTime.now().time
     var productId: String?
     var meal: Meal?
-    var amount: Amount? = .tsp
+    var amount: Amount?
     var reaction: Reaction?
     var symptoms: Set<Symptom> = []
     var note = ""
     var saving = false
+    var completed = false
+    var source: String { isEditing ? "edit" : initialSource }
+    private let initialSource: String
     /// Фото пробы (черновик: в пробу попадают только при «Сохранить»).
     let photos: EntryPhotosDraft
 
     @ObservationIgnored private let diary: DiaryRepository
 
-    init(diary: DiaryRepository, entryId: String?, productId: String?) {
+    init(diary: DiaryRepository, entryId: String?, productId: String?, source: String) {
+        initialSource = source
         self.diary = diary
         self.productId = productId
         let existing = entryId.flatMap { diary.getEntry($0) }
@@ -40,10 +44,10 @@ final class EntryViewModel {
     func toggleSymptom(_ s: Symptom) { if symptoms.contains(s) { symptoms.remove(s) } else { symptoms.insert(s) } }
 
     /// true — сохранено, экран закрывается.
-    func save() -> Bool {
+    func save(trial: AssistantTrial? = nil) -> Bool {
         guard let productId, !saving, !photos.processing else { return false }
         saving = true
-        let r = reaction ?? .unknown
+        let r: Reaction = amount == .refused ? .unknown : reaction ?? .unknown
         // Симптомы имеют смысл только при «Сомнительно»/«Плохо»: при смене реакции не храним старые.
         let s = Labels.asksSymptoms(r) ? Symptom.allCases.filter(symptoms.contains) : []
         let files = photos.photos
@@ -53,12 +57,14 @@ final class EntryViewModel {
                                                  amount: amount, reaction: r, symptoms: s, note: note, photos: files))
             } else {
                 try diary.addEntry(productId: productId, date: date, time: time, meal: meal, amount: amount,
-                                   reaction: r, symptoms: s, note: note, photos: files)
+                                   reaction: r, symptoms: s, note: note, photos: files, source: source, trial: trial)
             }
             // По событию на каждое новое фото — только сохранённые (брошенные черновики не считаются).
             for _ in 0..<photos.commit() { Analytics.track(.entryPhotoAdded) }
+            completed = true
             return true
         } catch {
+            Analytics.track(.entrySaveFailed(source: source))
             saving = false
             return false
         }
@@ -66,6 +72,7 @@ final class EntryViewModel {
 
     func delete() {
         guard let entryId else { return }
+        completed = true
         try? diary.deleteEntry(entryId)
     }
 }
@@ -76,6 +83,9 @@ struct EntryView: View {
     @Environment(Navigator.self) private var nav
     let entryId: String?
     let productId: String?
+    let source: String
+    var trial: AssistantTrial?
+    @State private var stale = false
     @State private var model: EntryViewModel?
     @State private var pickProduct = false
     @State private var pickDate = false
@@ -90,7 +100,15 @@ struct EntryView: View {
             if let model {
                 AppButton(L.s(model.isEditing ? "entry_save_changes" : "entry_save"),
                           enabled: model.productId != nil && !model.photos.processing, loading: model.saving || model.photos.processing) {
-                    if model.save() { nav.back() }
+                    if let trial, !trial.matches(app) || model.productId != trial.product || model.date != trial.day {
+                        Analytics.track(.entrySaveFailed(source: source))
+                        stale = true
+                        return
+                    }
+                    if model.save(trial: trial) {
+                        nav.back()
+                        if trial == nil && !model.isEditing { app.offerHandoff(after: model) }
+                    }
                 }
                 .padding(.horizontal, screenPadding)
                 .padding(.vertical, 12)
@@ -98,22 +116,43 @@ struct EntryView: View {
         }
         .appScreen()
         .navigationTitle(L.s(entryId != nil ? "entry_edit_title" : "entry_title"))
+        .toolbar {
+            if model?.isEditing == true {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .destructive) { confirmDelete = true } label: {
+                        Image("ic_trash").resizable().scaledToFit().frame(width: 24, height: 24).foregroundStyle(AppColors.alert)
+                    }.accessibilityLabel(L.s("entry_delete"))
+                }
+            }
+        }
         .onAppear {
+            ReminderInbox.shared.editing = true
             guard model == nil else { return }
-            let m = EntryViewModel(diary: app.diary, entryId: entryId, productId: productId)
+            let m = EntryViewModel(diary: app.diary, entryId: entryId, productId: productId, source: source)
             #if DEBUG
             // Скриншоты (`-demo_screen entry`): дневное время и «Обед», как в Android, а не текущее время.
             if DemoScreen.current == "entry" && entryId == nil { m.time = LocalTime(12, 30); m.meal = .lunch }
             #endif
+            Analytics.track(.entryFormOpened(source: m.source))
+            if productId == nil && entryId == nil && (source == "diary" || source == "reminder") {
+                pickProduct = true
+            }
             model = m
         }
         // Ушли без «Сохранить» — снимки, выбранные на этом экране, не нужны.
-        .onDisappear { model?.photos.discard() }
+        .onDisappear {
+            ReminderInbox.shared.editing = false
+            if let model, !model.completed { Analytics.track(.entryFormAbandoned(source: model.source)) }
+            model?.photos.discard()
+        }
         .sheet(isPresented: $pickProduct) {
             ProductPicker { id in model?.productId = id; pickProduct = false } onClose: { pickProduct = false }
         }
         .sheet(isPresented: $pickDate) {
             if let model { DateTimeSheet(date: Bindable(model).date, time: Bindable(model).time) { pickDate = false } }
+        }
+        .alert(L.s("assistant_trial_stale"), isPresented: $stale) {
+            Button(L.s("back")) { nav.back() }
         }
         .alert(L.s("entry_delete_confirm"), isPresented: $confirmDelete) {
             Button(L.s("delete"), role: .destructive) { model?.delete(); nav.back() }
@@ -128,7 +167,10 @@ struct EntryView: View {
             VStack(alignment: .leading, spacing: 12) {
                 section("entry_product") {
                     if let product {
-                        ProductCard(productId: product.id, name: product.name) { pickProduct = true }
+                        ProductCard(productId: product.id, name: product.name,
+                                    onTap: trial == nil ? { pickProduct = true } : nil,
+                                    supporting: { EmptyView() }, trailing: { if trial == nil { Chevron() } },
+                                    footer: { EmptyView() })
                     } else {
                         ActionRow(title: L.s("entry_product_pick"), titleColor: AppColors.inkMuted) { pickProduct = true }
                     }
@@ -138,18 +180,24 @@ struct EntryView: View {
                 }
                 section("entry_meal") {
                     TileGrid(items: Meal.allCases) { m in
-                        ChoiceTile(label: Labels.label(m), selected: model.meal == m, emoji: Labels.emoji(m)) { model.toggleMeal(m) }
+                        ChoiceTile(label: Labels.label(m), selected: model.meal == m, illustration: Labels.illustration(m), minHeight: 56) { model.toggleMeal(m) }
                     }
                 }
-                section("entry_amount") {
-                    SegmentedControl(options: Amount.allCases, selected: model.amount, label: Labels.label) { model.amount = $0 }
-                }
-                section("entry_reaction") {
-                    TileGrid(items: Labels.reactionChoices) { r in
-                        ChoiceTile(label: Labels.label(r), selected: model.reaction == r, emoji: Labels.emoji(r)) { model.toggleReaction(r) }
+                section(app.diary.activeChild?.sex == .female ? "entry_amount_girl" : "entry_amount") {
+                    TileGrid(items: Amount.currentChoices(including: model.amount)) { value in
+                            ChoiceTile(label: value == .refused ? L.s(app.diary.activeChild?.sex == .female ? "amount_refused_girl" : "amount_refused_boy") : Labels.label(value), selected: model.amount == value, minHeight: 56) {
+                                model.amount = model.amount == value ? nil : value
+                            }
                     }
                 }
-                if Labels.asksSymptoms(model.reaction) {
+                if model.amount != .refused { section(app.diary.activeChild?.sex == .female ? "entry_reaction_girl" : "entry_reaction") {
+                    if model.reaction == Reaction.none { Text(Labels.label(Reaction.none)) }
+                    ReactionChoices { r in
+                        ChoiceTile(label: Labels.label(r), selected: model.reaction == r, illustration: Labels.illustration(r)) { model.toggleReaction(r) }
+                    }
+                }
+                }
+                if model.amount != .refused && Labels.asksSymptoms(model.reaction) {
                     section("entry_symptoms") {
                         FlowLayout(spacing: 8) {
                             ForEach(Symptom.allCases, id: \.self) { s in
@@ -167,9 +215,7 @@ struct EntryView: View {
                 section(L.s("entry_photos") + " " + L.s("entry_optional"), raw: true) {
                     EntryPhotosSection(draft: model.photos)
                 }
-                if model.isEditing {
-                    AppButton(L.s("entry_delete"), kind: .danger) { confirmDelete = true }.padding(.top, 12)
-                }
+
             }
             .padding(.horizontal, screenPadding)
             .padding(.bottom, 24)
@@ -196,10 +242,11 @@ struct EntryView: View {
 
 /// Сетка 2 колонки из плиток выбора.
 struct TileGrid<T: Hashable, Tile: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let items: [T]
     @ViewBuilder let tile: (T) -> Tile
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: typeSize >= .xxLarge ? 1 : 2), spacing: 12) {
             ForEach(items, id: \.self) { tile($0) }
         }
     }
@@ -233,7 +280,7 @@ struct DateTimeSheet: View {
 }
 
 /// Выбор продукта для пробы: каталог в режиме выбора; «+» создаёт свой продукт и сразу выбирает его.
-private struct ProductPicker: View {
+struct ProductPicker: View {
     let onPick: (String) -> Void
     let onClose: () -> Void
     @State private var nav = Navigator()

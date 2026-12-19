@@ -12,7 +12,7 @@ public enum AnalyticsEvent: Hashable, Sendable {
     public enum LegalDocument: String, Sendable { case privacy, terms }
     public enum FeedbackVote: String, Sendable { case like, dislike }
 
-    public enum AssistantEntry: String, Sendable { case home, product, settings }
+    public enum AssistantEntry: String, Sendable { case home = "tabs", product, settings }
     public enum AssistantFailure: String, Sendable { case network, quota, auth, server, other }
     public enum DeviceOperation: String, Sendable { case list, revoke }
 
@@ -30,6 +30,7 @@ public enum AnalyticsEvent: Hashable, Sendable {
     }
 
     public enum OnboardingOption: Hashable, Sendable {
+        case goal(String), solids(Bool)
         case sex(Sex)
         case milkFeeding(MilkFeeding)
         case knownFood(String)
@@ -38,6 +39,8 @@ public enum AnalyticsEvent: Hashable, Sendable {
 
         var codes: (String, String) {
             switch self {
+            case .goal(let code): return ("feeding_goals", code)
+            case .solids(let yes): return ("solids_started", yes ? "yes" : "not_yet")
             case .sex(let value): return ("sex", value.rawValue)
             case .milkFeeding(let value): return ("milk_feeding", value.rawValue)
             case .knownFood(let id): return ("known_foods", id)
@@ -45,7 +48,7 @@ public enum AnalyticsEvent: Hashable, Sendable {
         }
     }
 
-    case entryUpdated(food: Food)
+    case entryUpdated(food: Food, meal: Meal? = nil, amount: Amount? = nil)
     case entryDeleted(food: Food)
     case entryReactionChanged(food: Food)
     case productOpened(food: Food)
@@ -87,15 +90,16 @@ public enum AnalyticsEvent: Hashable, Sendable {
     case onboardingStep(step: String)
     case onboardingBackToWelcome
     /// `readiness` — итог (`FeedingReadiness.Result.rawValue`); `knownFoods` — сколько основных продуктов отметили.
-    case onboardingCompleted(readiness: FeedingReadiness.Result, knownFoods: Int)
+    case onboardingCompleted(readiness: FeedingReadiness.Result?, knownFoods: Int)
     /// На главной «Малыш уже держит голову и сидит».
     case readyMarked
     case childAdded
-    case entryAdded(food: Food)
+    case entryAdded(food: Food, meal: Meal? = nil, amount: Amount? = nil, source: String = "other")
     /// Код отметки (`known` / `excluded` / `allergy`), без продукта.
     case productMarked(mark: ProductMark, food: Food? = nil)
     case customProductAdded
     // Рекомендации
+    case feedingHandoff(action: String)
     case recommendationRecord
     case recommendationOther
     /// Тап по карточке прогресса на главной — открыт экран статистики.
@@ -115,6 +119,40 @@ public enum AnalyticsEvent: Hashable, Sendable {
     case purchaseCompleted(product: String)
     case purchaseFailed(product: String)
     case restoreTapped
+    case completedRegistration
+    case onboardingOptionSaved(option: OnboardingOption)
+    case recipeMealSaved(editing: Bool, ingredients: Int, meal: Meal?, amount: Amount?)
+    case readinessOpened(source: String)
+    case readinessStep(position: Int)
+    case readinessAction(action: String)
+    case paywallClosed(source: String)
+    case testPlusStarted
+    case testPlusExpired
+    case premiumFeatureUsed(feature: String, access: String)
+    case premiumFeatureLocked(feature: String)
+    case firstEntryAdded
+    case secondFeedingDay
+    case firstProductIntroduced
+    case entryFormOpened(source: String)
+    case entryFormAbandoned(source: String)
+    case entrySaveFailed(source: String)
+    case recommendationShown
+    case recommendationOpened
+    case articleOpened(article: String)
+    case articleRead(article: String)
+    case recipeOpened(recipe: String)
+    case catalogSearch
+    case catalogSearchEmpty
+    case catalogFilterUsed(filter: String)
+    case notificationPermissionResult(granted: Bool)
+    case reminderEnabled
+    case reminderSentOnboarding
+    case reminderOpenedOnboarding
+    case reminderSent(kind: String)
+    case reminderOpened(kind: String)
+    case loginCodeRequested(link: Bool)
+    case loginCodeFailed(link: Bool, stage: String)
+    case loginCodeResent(link: Bool)
 
     /// Все имена каталога (для теста сверки с документом). Новое событие — добавить и сюда.
     public static let allNames: [String] = [
@@ -149,9 +187,43 @@ public enum AnalyticsEvent: Hashable, Sendable {
         "assistant_feedback_tapped",
         "welcome_shown", "guest_started", "login", "email_linked", "logout", "account_deleted",
         "onboarding_step", "onboarding_back_to_welcome", "onboarding_completed", "ready_marked", "child_added", "entry_added", "product_marked", "custom_product_added",
-        "recommendation_record", "recommendation_other", "stats_opened",
+        "feeding_handoff", "recommendation_record", "recommendation_other", "stats_opened",
         "diary_exported", "entry_photo_added", "child_photo_set", "custom_product_photo_set", "network_blocked_shown",
         "paywall_opened", "purchase_started", "purchase_completed", "purchase_failed", "restore_tapped",
+        "COMPLETED_REGISTRATION",
+        "onboarding_option_saved",
+        "recipe_meal_saved",
+        "readiness_opened",
+        "readiness_step",
+        "readiness_action",
+        "paywall_closed",
+        "test_plus_started",
+        "test_plus_expired",
+        "premium_feature_used",
+        "premium_feature_locked",
+        "first_entry_added",
+        "second_feeding_day",
+        "first_product_introduced",
+        "entry_form_opened",
+        "entry_form_abandoned",
+        "entry_save_failed",
+        "recommendation_shown",
+        "recommendation_opened",
+        "article_opened",
+        "article_read",
+        "recipe_opened",
+        "catalog_search",
+        "catalog_search_empty",
+        "catalog_filter_used",
+        "notification_permission_result",
+        "reminder_enabled",
+        "reminder_sent_onboarding",
+        "reminder_opened_onboarding",
+        "reminder_sent",
+        "reminder_opened",
+        "login_code_requested",
+        "login_code_failed",
+        "login_code_resent",
     ]
 
     public var name: String {
@@ -199,6 +271,7 @@ public enum AnalyticsEvent: Hashable, Sendable {
         case .entryAdded: return "entry_added"
         case .productMarked: return "product_marked"
         case .customProductAdded: return "custom_product_added"
+        case .feedingHandoff: return "feeding_handoff"
         case .recommendationRecord: return "recommendation_record"
         case .recommendationOther: return "recommendation_other"
         case .statsOpened: return "stats_opened"
@@ -212,11 +285,46 @@ public enum AnalyticsEvent: Hashable, Sendable {
         case .purchaseCompleted: return "purchase_completed"
         case .purchaseFailed: return "purchase_failed"
         case .restoreTapped: return "restore_tapped"
+        case .completedRegistration: return "COMPLETED_REGISTRATION"
+        case .onboardingOptionSaved: return "onboarding_option_saved"
+        case .recipeMealSaved: return "recipe_meal_saved"
+        case .readinessOpened: return "readiness_opened"
+        case .readinessStep: return "readiness_step"
+        case .readinessAction: return "readiness_action"
+        case .paywallClosed: return "paywall_closed"
+        case .testPlusStarted: return "test_plus_started"
+        case .testPlusExpired: return "test_plus_expired"
+        case .premiumFeatureUsed: return "premium_feature_used"
+        case .premiumFeatureLocked: return "premium_feature_locked"
+        case .firstEntryAdded: return "first_entry_added"
+        case .secondFeedingDay: return "second_feeding_day"
+        case .firstProductIntroduced: return "first_product_introduced"
+        case .entryFormOpened: return "entry_form_opened"
+        case .entryFormAbandoned: return "entry_form_abandoned"
+        case .entrySaveFailed: return "entry_save_failed"
+        case .recommendationShown: return "recommendation_shown"
+        case .recommendationOpened: return "recommendation_opened"
+        case .articleOpened: return "article_opened"
+        case .articleRead: return "article_read"
+        case .recipeOpened: return "recipe_opened"
+        case .catalogSearch: return "catalog_search"
+        case .catalogSearchEmpty: return "catalog_search_empty"
+        case .catalogFilterUsed: return "catalog_filter_used"
+        case .notificationPermissionResult: return "notification_permission_result"
+        case .reminderEnabled: return "reminder_enabled"
+        case .reminderSentOnboarding: return "reminder_sent_onboarding"
+        case .reminderOpenedOnboarding: return "reminder_opened_onboarding"
+        case .reminderSent: return "reminder_sent"
+        case .reminderOpened: return "reminder_opened"
+        case .loginCodeRequested: return "login_code_requested"
+        case .loginCodeFailed: return "login_code_failed"
+        case .loginCodeResent: return "login_code_resent"
         }
     }
 
     public var params: [String: AnalyticsValue] {
         switch self {
+        case .feedingHandoff(let action): return ["source": .string("after_save"), "action": .string(action)]
         case .assistantOpened(let source): return ["source": .string(source.rawValue)]
         case .assistantRequestFailed(let reason): return ["reason": .string(reason.rawValue)]
         case .deviceSessionsFailed(let operation): return ["operation": .string(operation.rawValue)]
@@ -225,8 +333,12 @@ public enum AnalyticsEvent: Hashable, Sendable {
         case .assistantFeedbackTapped(let vote): return ["vote": .string(vote.rawValue)]
         case .login(let fromGuest): return ["from_guest": .bool(fromGuest)]
         case .onboardingStep(let step): return ["step": .string(step)]
-        case .onboardingCompleted(let r, let n): return ["readiness": .string(r.rawValue), "known_foods": .int(n)]
-        case .entryAdded(let food), .entryUpdated(let food), .entryDeleted(let food), .productOpened(let food):
+        case .onboardingCompleted(let r, let n): return ["readiness": .string(r?.rawValue ?? "pending"), "known_foods": .int(n)]
+        case .entryAdded(let food, let meal, let amount, let source):
+            return AnalyticsEvent.entryUpdated(food: food, meal: meal, amount: amount).params.merging(["source": .string(source)]) { _, new in new }
+        case .entryUpdated(let food, let meal, let amount):
+            return food.fields().merging(["meal": .string(meal?.rawValue ?? "unset"), "amount": .string(amount?.rawValue ?? "unset")]) { _, new in new }
+        case .entryDeleted(let food), .productOpened(let food):
             return food.fields()
         case .entryReactionChanged(let food), .productMarkRemoved(let food):
             return food.fields(includeID: false)
@@ -240,6 +352,27 @@ public enum AnalyticsEvent: Hashable, Sendable {
             let (step, code) = option.codes
             return ["step": .string(step), "option": .string(code), "selected": .bool(selected)]
         case .diaryExported(let photos): return ["photos": .string(photos)]
+        case .onboardingOptionSaved(let option): return ["step": .string(option.codes.0), "option": .string(option.codes.1)]
+        case .recipeMealSaved(let editing, let ingredients, let meal, let amount): return ["editing": .bool(editing), "ingredients": .int(ingredients), "meal": .string(meal?.rawValue ?? "unset"), "amount": .string(amount?.rawValue ?? "unset")]
+        case .readinessOpened(let source): return ["source": .string(source)]
+        case .readinessStep(let position): return ["position": .int(position)]
+        case .readinessAction(let action): return ["action": .string(action)]
+        case .paywallClosed(let source): return ["source": .string(source)]
+        case .premiumFeatureUsed(let feature, let access): return ["feature": .string(feature), "access": .string(access)]
+        case .premiumFeatureLocked(let feature): return ["feature": .string(feature)]
+        case .entryFormOpened(let source): return ["source": .string(source)]
+        case .entryFormAbandoned(let source): return ["source": .string(source)]
+        case .entrySaveFailed(let source): return ["source": .string(source)]
+        case .articleOpened(let article): return ["article": .string(article)]
+        case .articleRead(let article): return ["article": .string(article)]
+        case .recipeOpened(let recipe): return ["recipe": .string(recipe)]
+        case .catalogFilterUsed(let filter): return ["filter": .string(filter)]
+        case .notificationPermissionResult(let granted): return ["granted": .bool(granted)]
+        case .reminderSent(let kind): return ["kind": .string(kind)]
+        case .reminderOpened(let kind): return ["kind": .string(kind)]
+        case .loginCodeRequested(let link): return ["link": .bool(link)]
+        case .loginCodeFailed(let link, let stage): return ["link": .bool(link), "stage": .string(stage)]
+        case .loginCodeResent(let link): return ["link": .bool(link)]
         case .purchaseStarted(let p), .purchaseCompleted(let p), .purchaseFailed(let p): return ["product": .string(p)]
         default: return [:]
         }

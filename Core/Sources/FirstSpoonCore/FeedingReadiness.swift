@@ -3,7 +3,7 @@
 /// Признаки готовности — по базе знаний (`docs/complementary-feeding`, CF-01): держит голову, сидит с поддержкой.
 /// Минимальный возраст — 6 месяцев (решение пользователя 2026-11-20; совпадает с минимальным возрастом продуктов каталога).
 public enum FeedingReadiness {
-    public enum Result: String, Sendable, CaseIterable {
+    public enum Result: String, Sendable, CaseIterable, Codable {
         /// Уже что-то пробовали — прикорм идёт.
         case alreadyStarted = "started"
         /// Младше `minMonths` месяцев.
@@ -33,6 +33,16 @@ public enum FeedingReadiness {
     /// Иначе — только `.ready`. Возраст считается на сегодня, поэтому «рано» само сменится на «готов»,
     /// когда малышу исполнится 6 месяцев (если навыки отмечены).
     public static func current(birthDate: LocalDate?, profile: ChildProfile, started: Bool, today: LocalDate) -> Result? {
+        let early = birthDate.map { today < $0.plusMonths(minMonths) } ?? false
+        if profile.answers["born_at_term"] != nil {
+            guard birthDate != nil else { return .checkWithDoctor }
+            let code = ReadinessCheck.outcome(profile.answers, early: early, started: started)
+            return code.flatMap(Result.init(rawValue:)) ?? .checkWithDoctor
+        }
+        if profile.feedingReadiness == "pending" {
+            if early { return .tooEarly }
+            if !started { return .checkWithDoctor }
+        }
         if started { return .alreadyStarted }
         let asked = profile.isAnswered(.headControl) || profile.isAnswered(.sits) || profile.feedingReadiness != nil
         guard asked else { return nil }
@@ -45,7 +55,7 @@ public enum FeedingReadiness {
 
     /// Начал ли малыш прикорм: есть пробы или отметки «Уже введён».
     public static func started(entries: [DiaryEntry], marks: [String: ProductMark]) -> Bool {
-        !entries.isEmpty || marks.values.contains(.known)
+        entries.contains(where: \.isTrial) || marks.values.contains(.known)
     }
 
     /// Основные продукты для «Какие продукты малыш уже ест?» — не весь каталог, остальное отмечают потом в «Продуктах».

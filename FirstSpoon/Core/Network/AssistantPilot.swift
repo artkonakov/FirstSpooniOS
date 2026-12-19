@@ -4,27 +4,21 @@ import FirstSpoonCore
 enum PilotFeatures {
     // ASSISTANT_PILOT включается скриптом только для внутренней сборки TestFlight.
     #if DEBUG || ASSISTANT_PILOT
-    static let enabled = true
+    static var enabled: Bool { PaidAccess.allowed() }
     #else
     static let enabled = false
     #endif
 }
 
 enum AssistantPilot {
-    static var enabled: Bool { PilotFeatures.enabled }
-
-    #if DEBUG || ASSISTANT_PILOT
-    private static let gateway = URL(string: "https://d5d3r0mjsmuuqmckv04v.qsvaa8tq.apigw.yandexcloud.net/")!
-    private static let chatEncoder = JSONEncoder()
-    #endif
+    static var enabled: Bool { PaidAccess.allowed() }
 
     static func reply(api: ApiClient, request: AssistantRequest, owner: String) async -> ApiResult<AssistantReply> {
-        #if DEBUG || ASSISTANT_PILOT
-        await api.call("POST", "assistant/chat", body: request, authorized: true,
-                       root: gateway, encoder: chatEncoder, expectedOwner: owner)
-        #else
-        .failure(ApiError(status: 403, message: "assistant_disabled", code: "assistant_disabled"))
-        #endif
+        guard enabled else {
+            return .failure(ApiError(status: 403, message: "assistant_disabled", code: "assistant_disabled"))
+        }
+        return await api.call("POST", "assistant/chat", body: request, authorized: true,
+                              encoder: JSONEncoder(), expectedOwner: owner)
     }
 }
 
@@ -98,4 +92,7 @@ struct AssistantReply: Codable {
     let kind: String
     let answer: String
     let sources: [Source]
+    var action: String?
+    var suggestions: [String]?
+    var snapshot: AssistantSnapshot?
 }

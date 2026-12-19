@@ -1,3 +1,4 @@
+import FirstSpoonCore
 import SwiftUI
 import Observation
 
@@ -43,14 +44,14 @@ final class AuthViewModel: Hashable {
         switch mode {
         case .login:
             switch await auth.requestCode(email) {
-            case .success(.codeSent): startTimer(); return true
+            case .success(.codeSent): Analytics.track(.loginCodeRequested(link: mode == .link)); startTimer(); return true
             case .success(.loggedIn): return false
-            case .failure(let e): error = ErrorText.message(e); return false
+            case .failure(let e): Analytics.track(.loginCodeFailed(link: mode == .link, stage: "request")); error = ErrorText.message(e); return false
             }
         case .link:
             switch await auth.linkEmail(email) {
-            case .success: startTimer(); return true
-            case .failure(let e):
+            case .success: Analytics.track(.loginCodeRequested(link: mode == .link)); startTimer(); return true
+            case .failure(let e): Analytics.track(.loginCodeFailed(link: mode == .link, stage: "request"));
                 if e.status == 409 && e.code == ApiCodes.emailAlreadyInUse { emailInUse = true; error = L.s("link_email_in_use") }
                 else { error = ErrorText.message(e) }
                 return false
@@ -65,7 +66,7 @@ final class AuthViewModel: Hashable {
         let r = mode == .login ? await auth.verifyCode(email: email, code: code) : await auth.verifyLink(code)
         switch r {
         case .success: onSuccess()
-        case .failure(let e): error = ErrorText.message(e)
+        case .failure(let e): Analytics.track(.loginCodeFailed(link: mode == .link, stage: "verify")); error = ErrorText.message(e)
         }
     }
 
@@ -73,8 +74,8 @@ final class AuthViewModel: Hashable {
         guard resendIn == 0 else { return }
         let r = mode == .login ? await auth.resendCode(email) : await auth.linkEmail(email)
         switch r {
-        case .success: info = L.s("auth_code_resent"); error = nil; startTimer()
-        case .failure(let e): error = ErrorText.message(e)
+        case .success: Analytics.track(.loginCodeResent(link: mode == .link)); info = L.s("auth_code_resent"); error = nil; startTimer()
+        case .failure(let e): Analytics.track(.loginCodeFailed(link: mode == .link, stage: "resend")); error = ErrorText.message(e)
         }
     }
 
@@ -96,11 +97,12 @@ struct AuthEmailView: View {
     @Bindable var model: AuthViewModel
     let onCodeSent: (AuthViewModel) -> Void
     var onLoginInstead: (() -> Void)?
+    var fromChat = false
 
     var body: some View {
         ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    Text(L.s(model.mode == .login ? "auth_subtitle" : "link_subtitle"))
+                    Text(L.s(model.mode == .login ? "auth_subtitle" : fromChat ? "assistant_email_subtitle" : "link_subtitle"))
                         .font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
                     AppTextField(text: $model.email, placeholder: L.s("auth_email"), error: model.error,
                                  keyboard: .emailAddress, contentType: .emailAddress, capitalization: .never,
@@ -117,7 +119,7 @@ struct AuthEmailView: View {
                 .padding(.horizontal, screenPadding).padding(.vertical, 12)
         }
         .appScreen()
-        .navigationTitle(L.s(model.mode == .login ? "auth_title" : "link_title"))
+        .navigationTitle(L.s(model.mode == .login ? "auth_title" : fromChat ? "assistant_email_title" : "link_title"))
     }
 
     private func submit() {

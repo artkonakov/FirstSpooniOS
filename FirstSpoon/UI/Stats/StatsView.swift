@@ -1,11 +1,6 @@
 import SwiftUI
 import FirstSpoonCore
 
-struct StatProduct: Identifiable {
-    let id: String
-    let name: String
-}
-
 /// Состояние экрана статистики — чистая функция дневника и каталога (порт Android `StatsViewModel`).
 struct StatsState {
     let stats: FeedingStats.Stats
@@ -18,14 +13,12 @@ struct StatsState {
 
     func name(_ id: String) -> String { names[id] ?? id }
 
-    func products(_ ids: [String]) -> [StatProduct] {
-        ids.map { StatProduct(id: $0, name: name($0)) }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-    }
+
 }
 
 /// Другой взгляд на дневник: сколько продуктов в меню, какие месяцы шли пробы и на что была реакция.
 struct StatsView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppContainer.self) private var app
     @Environment(Navigator.self) private var nav
 
@@ -33,37 +26,34 @@ struct StatsView: View {
         let state = StatsState(diary: app.diary, catalog: app.catalog.catalog)
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                if state.stats.isEmpty {
-                    EmptyState(emoji: "🥄", title: L.s("stats_empty_title"), text: L.s("stats_empty"))
-                    AppButton(L.s("home_new_entry")) { nav.open(.entry(entryId: nil, productId: nil)) }
-                } else {
-                    ProgressCard(introduced: state.stats.introduced.count, goal: FeedingRules.introductionGoal)
-                    CalendarCard(
-                        months: state.stats.months,
-                        name: { state.name($0) }
-                    )
-
-                    let introduced = state.products(state.stats.introduced)
-                    if !introduced.isEmpty {
-                        SectionTitle(L.s("stats_introduced"))
-                        PillList(introduced) { nav.open(.product($0)) }
+                let known = Set(state.stats.introduced)
+                let entries = app.diary.entries.filter { $0.isTrial && $0.date <= .today() }
+                let allergens = Set(known.flatMap { app.catalog.catalog.productsById[$0]?.allergenIds ?? [] })
+                AppCard(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(L.plural("stats_known_foods", known.count, known.count)).font(AppFont.headlineMedium)
+                        Text(L.plural("stats_already_familiar", known.count)).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
                     }
-                    let attention = state.products(state.stats.attention)
-                    if !attention.isEmpty {
-                        SectionTitle(L.s("home_attention"))
-                        PillList(attention, background: AppColors.alertSoft, foreground: AppColors.alert) { nav.open(.product($0)) }
+                    let fraction = min(CGFloat(known.count) / CGFloat(FeedingRules.introductionGoal), 1)
+                    GeometryReader { geo in
+                        Capsule().fill(AppColors.surfaceSoft)
+                        Capsule().fill(AppColors.primary).frame(width: fraction * geo.size.width)
+                    }.frame(height: 8)
+                    .accessibilityElement()
+                    .accessibilityLabel(L.s("stats_foods_title"))
+                    .accessibilityValue("\(known.count) \(L.s("home_progress_of", FeedingRules.introductionGoal))")
+                    let metrics = typeSize >= .xxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                        : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+                    metrics {
+                        metric(entries.count, "stats_total_tries")
+                        metric(entries.filter { $0.reaction == .unsure || $0.reaction == .reaction }.count, "stats_total_reactions")
+                        metric(allergens.count, "stats_introduced_allergens")
                     }
-                    let excluded = state.products(state.stats.excluded)
-                    if !excluded.isEmpty {
-                        SectionTitle(L.s("stats_excluded"))
-                        PillList(excluded, background: AppColors.neutralSoft, foreground: AppColors.inkMuted) { nav.open(.product($0)) }
-                    }
-                    Text(L.s("stats_note"))
-                        .font(AppFont.bodyMedium)
-                        .foregroundStyle(AppColors.inkMuted)
-                        .padding(.leading, 6)
-                        .padding(.top, 6)
                 }
+                CalendarCard(months: state.stats.months, name: { state.name($0) })
+                SectionTitle(L.s("stats_foods_title"))
+                categoryGrid(MenuGroup.make(app.catalog.catalog, known: known, grouped: false))
+
             }
             .padding(.horizontal, screenPadding)
             .padding(.bottom, 24)
@@ -71,19 +61,28 @@ struct StatsView: View {
         .appScreen()
         .navigationTitle(L.s("stats_title"))
     }
-}
-
-private func PillList(_ items: [StatProduct], background: Color = AppColors.goodSoft,
-                      foreground: Color = AppColors.good, onTap: @escaping (String) -> Void) -> some View {
-    FlowLayout(spacing: 8) {
-        ForEach(items) { item in
-            ProductPill(productId: item.id, name: item.name, background: background, foreground: foreground) { onTap(item.id) }
+    private func categoryGrid(_ groups: [MenuGroup]) -> some View {
+        let columns = typeSize >= .xxLarge ? 1 : 2
+        return Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+            ForEach(Array(stride(from: 0, to: groups.count, by: columns)), id: \.self) { start in
+                GridRow {
+                    ForEach(groups[start..<min(start + columns, groups.count)]) { group in
+                        AppCard(padding: EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12),
+                                onTap: { nav.open(.category(group.id)) }) { MenuProgress(group: group) }
+                    }
+                }
+            }
         }
+    }
+
+    private func metric(_ value: Int, _ key: String) -> some View {
+        VStack(alignment: .leading) {
+            Text(String(value)).font(AppFont.headlineSmall)
+            Text(L.s(key)).font(AppFont.bodySmall).fixedSize(horizontal: false, vertical: true).foregroundStyle(AppColors.inkMuted)
+        }.frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// Календарь месяцев: строка чипов для переключения + сетка выбранного месяца.
-/// Месяцы новые первыми, чипы листаются горизонтально; целиком показываются все месяцы от первой пробы.
 private struct CalendarCard: View {
     let months: [FeedingStats.MonthGrid]
     let name: (String) -> String
@@ -126,7 +125,7 @@ private struct CalendarCard: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
                 ForEach(Array(weekdays.enumerated()), id: \.offset) { _, day in
-                    Text(day).font(AppFont.labelSmall).foregroundStyle(AppColors.inkFaint)
+                    Text(day).font(AppFont.labelSmall).dynamicTypeSize(...DynamicTypeSize.xxLarge).foregroundStyle(AppColors.inkFaint)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -140,7 +139,7 @@ private struct CalendarCard: View {
             }
         }
         .padding(.top, 12)
-        HStack(spacing: 14) {
+        FlowLayout(spacing: 14, rowSpacing: 8) {
             LegendDot(color: AppColors.primary, label: L.s("stats_chart_legend_tries"))
             LegendDot(color: AppColors.alert, label: L.s("stats_chart_legend_reaction"))
             LegendDot(color: AppColors.surfaceSoft, label: L.s("stats_chart_legend_empty"))
@@ -219,8 +218,8 @@ private struct LegendDot: View {
     let label: String
     var body: some View {
         HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 10, height: 10)
-            Text(label).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted).lineLimit(1)
+            Circle().fill(color).overlay(Circle().strokeBorder(AppColors.line, lineWidth: color == AppColors.surfaceSoft ? 1 : 0)).frame(width: 10, height: 10)
+            Text(label).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

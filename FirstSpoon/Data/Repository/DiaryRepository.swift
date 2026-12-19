@@ -63,6 +63,15 @@ final class DiaryRepository {
         version += 1
     }
 
+    func hasTriedFoods(_ id: String) -> Bool {
+        if id == activeChild?.id { return triedCount > 0 }
+        return (try? db.dbQueue.read { db in
+            let rows = try EntryRecord.filter(sql: "child_id = ? AND deleted_at IS NULL", arguments: [id]).fetchAll(db)
+            let marks = try ChildProductRecord.filter(sql: "child_id = ? AND deleted_at IS NULL", arguments: [id]).fetchAll(db)
+            return rows.contains { $0.toDomain().isTrial } || marks.contains { $0.status == ProductMark.known.rawValue }
+        }) ?? true
+    }
+
     func getChild(_ id: String) -> Child? {
         try? db.dbQueue.read { try ChildRecord.fetchOne($0, key: id) }.flatMap { $0.deletedAt == nil ? $0.toDomain() : nil }
     }
@@ -81,7 +90,7 @@ final class DiaryRepository {
         record.name = trimmed
         record.birthDate = birthDate?.iso
         record.sex = sex?.rawValue
-        record.profile = profile.toMap()
+        record.profile = ReadinessCheck.forDiary(profile).toMap()
         let oldPhoto = record.photo
         if case .some(let newPhoto) = photo { record.photo = newPhoto }
         record.updatedAt = now
@@ -140,15 +149,25 @@ final class DiaryRepository {
     @discardableResult
     func addEntry(productId: String, date: LocalDate = .today(), time: LocalTime? = nil, meal: Meal? = nil,
                   amount: Amount? = nil, reaction: Reaction = .unknown, symptoms: [Symptom] = [], note: String? = nil,
-                  photos: [String] = []) throws -> String {
+                  photos: [String] = [], source: String = "other", trial: AssistantTrial? = nil) throws -> String {
         guard let childId = activeChild?.id else { throw RepositoryError.noActiveChild }
         let now = nowMillis()
         let record = EntryRecord(id: newId(), childId: childId, productId: productId, date: date.iso, time: time?.description,
                                  meal: meal?.rawValue, amount: amount?.rawValue, reaction: reaction.rawValue,
                                  symptoms: symptoms.map(\.rawValue), note: Self.clean(note),
                                  photos: Array(photos.prefix(DiaryEntry.maxPhotos)), createdAt: now, updatedAt: now)
-        try db.dbQueue.write { try record.insert($0) }
-        Analytics.track(.entryAdded(food: analyticsFood(productId)))
+        try db.dbQueue.write { db in
+            if let trial {
+                try db.execute(sql: """
+                    UPDATE assistant_turns SET entry_id = ? WHERE id = ? AND entry_id IS NULL
+                    AND chat_id IN (SELECT id FROM assistant_chats WHERE owner_id = ? AND child_id = ?)
+                    """, arguments: [record.id, trial.turn, trial.owner, childId])
+                guard db.changesCount == 1 else { throw RepositoryError.invalidTrial }
+            }
+            try record.insert(db)
+        }
+        Analytics.track(.entryAdded(food: analyticsFood(productId), meal: meal, amount: amount, source: source))
+        recordMilestones(date: date, newTrial: record.toDomain())
         reload()
         return record.id
     }
@@ -183,8 +202,31 @@ final class DiaryRepository {
             if editing { try row.update(db) } else { try row.insert(db) }
             return Set(previous?.photos ?? []).subtracting(files)
         }
+        Analytics.track(.recipeMealSaved(editing: editing, ingredients: meal.eatenIngredients.count, meal: meal.meal, amount: meal.amount))
+        if !editing { recordMilestones(date: meal.date, newTrial: nil) }
         removed.forEach(photos.delete)
         reload()
+    }
+
+    private func recordMilestones(date: LocalDate, newTrial: DiaryEntry?) {
+        func once(_ event: AnalyticsEvent) {
+            let key = "did_track_" + event.name
+            guard !UserDefaults.standard.bool(forKey: key) else { return }
+            UserDefaults.standard.set(true, forKey: key)
+            Analytics.track(event)
+        }
+        once(.firstEntryAdded)
+        if entries.contains(where: { $0.date != date }) || recipeMeals.contains(where: { $0.date != date }) {
+            once(.secondFeedingDay)
+        }
+        if let trial = newTrial, trial.isTrial {
+            let previous = entries.filter { $0.productId == trial.productId }
+            let mark = marks[trial.productId]
+            if FeedingRules.progressOf(trial.productId, previous, mark: mark).status != .introduced,
+               FeedingRules.progressOf(trial.productId, previous + [trial], mark: mark).status == .introduced {
+                once(.firstProductIntroduced)
+            }
+        }
     }
 
     func deleteRecipeMeal(_ meal: RecipeMeal) throws {
@@ -220,7 +262,7 @@ final class DiaryRepository {
         old.updatedAt = nowMillis()
         try db.dbQueue.write { try old.update($0) }
         let food = analyticsFood(entry.productId)
-        Analytics.track(.entryUpdated(food: food))
+        Analytics.track(.entryUpdated(food: food, meal: entry.meal, amount: entry.amount))
         if reactionChanged { Analytics.track(.entryReactionChanged(food: food)) }
         // Убранные из пробы фото — стираем файлы (сначала БД, потом файл).
         removed.forEach(photos.delete)
@@ -304,4 +346,4 @@ final class DiaryRepository {
     }
 }
 
-enum RepositoryError: Error { case noActiveChild, invalidMeal }
+enum RepositoryError: Error { case noActiveChild, invalidMeal, invalidTrial }

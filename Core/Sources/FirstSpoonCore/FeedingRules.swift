@@ -13,7 +13,7 @@ public enum FeedingRules {
     private static let attention: Set<Reaction> = [.reaction, .unsure]
 
     public static func progressByProduct(_ entries: [DiaryEntry], marks: [String: ProductMark] = [:]) -> [String: ProductProgress] {
-        let byProduct = Dictionary(grouping: entries, by: \.productId)
+        let byProduct = Dictionary(grouping: entries.filter(\.isTrial), by: \.productId)
         var result: [String: ProductProgress] = [:]
         for id in Set(byProduct.keys).union(marks.keys) {
             result[id] = progressOf(id, byProduct[id] ?? [], mark: marks[id])
@@ -22,6 +22,7 @@ public enum FeedingRules {
     }
 
     public static func progressOf(_ productId: String, _ entries: [DiaryEntry], mark: ProductMark? = nil) -> ProductProgress {
+        let entries = entries.filter(\.isTrial)
         let tries = entries.count
         let status: ProductStatus
         if mark == .allergy { status = .allergy }

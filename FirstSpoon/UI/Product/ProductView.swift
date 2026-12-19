@@ -3,13 +3,15 @@ import FirstSpoonCore
 
 /// Страница продукта: описание, статус, пробы, отметки и избранное для активного ребёнка.
 struct ProductView: View {
+    @ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 340
+    @State private var availableWidth: CGFloat = 0
     @Environment(AppContainer.self) private var app
     @Environment(Navigator.self) private var nav
     let productId: String
     @State private var confirmDelete = false
 
     private static let marks: [(ProductMark, String, String)] = [
-        (.known, "mark_known", "✅"), (.allergy, "mark_allergy", "⚠️"), (.excluded, "mark_excluded", "🚫"),
+        (.known, "mark_known", "ic_check_circle_fill"), (.allergy, "mark_allergy", "ic_warning_fill"), (.excluded, "mark_excluded", "ic_ban"),
     ]
 
     var body: some View {
@@ -30,8 +32,8 @@ struct ProductView: View {
         }
         .bottomAction {
             if catalog.productsById[productId] != nil {
-                AppButton(progress.status == .inProgress ? L.s("home_record_try", progress.tries + 1) : L.s("product_record_try"), icon: "ic_plus") {
-                    nav.open(.entry(entryId: nil, productId: productId))
+                AppButton(progress.status == .inProgress ? L.s("home_record_try", progress.tries + 1) : L.s("product_record_try"), icon: "ic_add_square_fill") {
+                    nav.open(.entry(entryId: nil, productId: productId, source: "product"))
                 }
                 .padding(.horizontal, screenPadding)
                 .padding(.vertical, 12)
@@ -83,13 +85,21 @@ struct ProductView: View {
                      product.isAllergen ? L.s("catalog_allergen", product.allergens.joined(separator: ", ")) : nil].compactMap { $0 }
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 18) {
-                ProductThumb(productId: product.id, name: product.name, size: 112)
+                ProductThumb(productId: product.id, name: product.name, size: 72)
                 VStack(alignment: .leading, spacing: 10) {
                     Text(product.name).font(AppFont.headlineMedium).foregroundStyle(AppColors.ink)
-                    StatusBadge(status: progress.status, tries: progress.tries)
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            Text(facts.joined(separator: " · ")).fixedSize()
+                            StatusBadge(status: progress.status, tries: progress.tries)
+                        }
+                        VStack(alignment: .leading) {
+                            Text(facts.joined(separator: " · "))
+                            StatusBadge(status: progress.status, tries: progress.tries)
+                        }
+                    }.font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
                 }
             }
-            Text(facts.joined(separator: " · ")).font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
             if !childAllergies.isEmpty {
                 AppCard {
                     HStack(alignment: .top, spacing: 12) {
@@ -113,13 +123,22 @@ struct ProductView: View {
 
             SectionTitle(L.s("product_marks"))
             Text(L.s("product_marks_hint")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
-            HStack(spacing: 10) {
-                ForEach(Self.marks, id: \.0) { m, label, emoji in
+            let useRows = availableWidth < tileWidth
+            let markLayout = useRows ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+            markLayout {
+                ForEach(Self.marks, id: \.0) { m, label, icon in
                     // Повторный тап по той же отметке снимает её.
-                    ChoiceTile(label: L.s(label), selected: mark == m, emoji: emoji) { try? app.diary.setMark(productId, mark == m ? nil : m) }
+                    let color = m == .known ? AppColors.good : m == .allergy ? AppColors.alert : AppColors.inkMuted
+                    let toggle = { _ = try? app.diary.setMark(productId, mark == m ? nil : m) }
+                    if useRows {
+                        ChoiceRow(label: L.s(label), selected: mark == m, icon: icon, iconColor: color, action: toggle)
+                    } else {
+                        ChoiceTile(label: L.s(label), selected: mark == m, icon: icon, iconColor: color, action: toggle)
+                    }
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
 
             SectionTitle(text: L.s("product_tries")) {
                 Text(L.s("series_of", progress.tries, FeedingRules.seriesTarget)).font(AppFont.titleSmall).foregroundStyle(AppColors.inkMuted)
@@ -162,7 +181,7 @@ private struct TryRow: View {
                 }
                 Spacer()
                 EntryPhotoBadge(store: app.photos, photos: entry.photos)
-                Text(Labels.emoji(entry.reaction)).font(.system(size: 28))
+                ReactionArt(value: entry.reaction)
             }
         }
     }

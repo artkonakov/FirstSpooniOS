@@ -115,6 +115,7 @@ final class ApiClient: @unchecked Sendable {
         if Self.offline { return .failure(ApiError(status: nil, message: "debug_offline", code: nil)) }
         var request = URLRequest(url: root.appendingPathComponent(path))
         request.httpMethod = method
+        if path == "assistant/chat" { request.setValue("2", forHTTPHeaderField: "X-Assistant-Algorithm-Version") }
         request.timeoutInterval = 30
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if path == "auth/anonymous" || path == "auth/email" {
@@ -130,7 +131,7 @@ final class ApiClient: @unchecked Sendable {
             request.httpBody = try? encoder.encode(AnyEncodable(body))
         }
         do {
-            let redirectGuard = root == Self.baseURL ? nil : RejectRedirects()
+            let redirectGuard = root == Self.baseURL && path != "assistant/chat" ? nil : RejectRedirects()
             let (data, response) = try await session.data(for: request, delegate: redirectGuard)
             return .success(((response as? HTTPURLResponse)?.statusCode ?? 0, data))
         } catch {

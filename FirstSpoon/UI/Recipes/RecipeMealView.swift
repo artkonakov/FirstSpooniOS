@@ -62,11 +62,12 @@ struct RecipeMealView: View {
         .navigationTitle(L.s(entryId == nil ? "recipe_meal_log" : "recipe_meal_edit"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
+            ReminderInbox.shared.editing = true
             if model == nil, let record = initialRecord() {
                 model = RecipeMealEditor(record: record, store: app.photos, editing: entryId != nil)
             }
         }
-        .onDisappear { model?.photos.discard() }
+        .onDisappear { ReminderInbox.shared.editing = false; model?.photos.discard() }
         .sheet(isPresented: $chooseDate) {
             if let model {
                 let time = Binding(get: { model.record.time ?? LocalDateTime.now().time }, set: { model.record.time = $0 })
@@ -129,8 +130,8 @@ struct RecipeMealView: View {
                     }
                 }
                 FieldLabel(L.s("recipe_meal_reaction"))
-                TileGrid(items: Labels.reactionChoices) { reaction in
-                    ChoiceTile(label: Labels.label(reaction), selected: model.record.reaction == reaction, emoji: Labels.emoji(reaction)) {
+                ReactionChoices { reaction in
+                    ChoiceTile(label: Labels.label(reaction), selected: model.record.reaction == reaction, illustration: Labels.illustration(reaction)) {
                         model.record.reaction = model.record.reaction == reaction ? .unknown : reaction
                     }
                 }
@@ -140,7 +141,7 @@ struct RecipeMealView: View {
                 ActionRow(title: dateLabel + timeLabel, icon: "ic_tab_diary") { chooseDate = true }
                 FieldLabel(L.s("entry_meal"))
                 TileGrid(items: Meal.allCases) { meal in
-                    ChoiceTile(label: Labels.label(meal), selected: model.record.meal == meal, emoji: Labels.emoji(meal)) {
+                    ChoiceTile(label: Labels.label(meal), selected: model.record.meal == meal, illustration: Labels.illustration(meal), minHeight: 56) {
                         model.record.meal = model.record.meal == meal ? nil : meal
                     }
                 }
@@ -170,9 +171,8 @@ struct RecipeMealCard: View {
     let onTap: () -> Void
 
     var body: some View {
-        let metadata = [meal.time.map(UiLocale.time), meal.meal.map(Labels.label), meal.amount.map(Labels.label)]
+        let metadata = [meal.time.map(UiLocale.time), meal.amount == .refused ? L.s("amount_refused") : nil]
             .compactMap { $0 }.joined(separator: " · ")
-        let eaten = meal.eatenIngredients.map { app.catalog.catalog.productsById[$0.productId]?.name ?? $0.name }
         AppCard(padding: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16), onTap: onTap) {
             HStack(spacing: 12) {
                 RecipeCover(recipeId: meal.recipeId, height: 56).frame(width: 56)
@@ -181,13 +181,13 @@ struct RecipeMealCard: View {
                     if !metadata.isEmpty {
                         Text(metadata).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
                     }
-                    Text(eaten.joined(separator: ", ")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(spacing: 4) {
-                    Text(Labels.emoji(meal.reaction)).font(.system(size: 30))
+                    if meal.reaction != .unknown && meal.amount != .refused { ReactionArt(value: meal.reaction) }
                     EntryPhotoBadge(store: app.photos, photos: meal.photos)
                 }
+                Chevron()
             }
         }
     }

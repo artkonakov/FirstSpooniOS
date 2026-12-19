@@ -8,6 +8,7 @@ struct TodayItem: Identifiable {
     let productId: String
     let name: String
     let reaction: Reaction
+    var refused = false
     var time: LocalTime?
     var status: ProductStatus?
     var tries = 0
@@ -66,8 +67,8 @@ struct HomeState {
         today = todayEntries.map { e in
             let p = map[e.productId]
             var t = TodayItem(id: e.id, productId: e.productId, name: name(e.productId), reaction: e.reaction,
-                              time: e.time, status: p?.status, tries: p?.tries ?? 0)
-            if e.productId == active && t.status == .inProgress && t.reaction != .reaction && t.reaction != .unsure && !paused {
+                              refused: !e.isTrial, time: e.time, status: p?.status, tries: p?.tries ?? 0)
+            if e.isTrial && e.productId == active && t.status == .inProgress && t.reaction != .reaction && t.reaction != .unsure && !paused {
                 t.nextTry = t.tries + 1
             }
             return t
@@ -88,41 +89,36 @@ struct HomeView: View {
         let state = HomeState(diary: app.diary, catalog: app.catalog.catalog, result: app.recommendations.result)
         ScrollViewReader { proxy in
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
-                if let child = app.diary.activeChild {
-                    Text(Labels.ageText(child)).font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
-                }
-                if let rec = state.recommendation {
+            LazyVStack(alignment: .leading, spacing: 12) {
+                let tried = app.diary.triedCount
+                if !state.notReady, let rec = state.recommendation {
                     RecommendationCard(rec: rec, catalog: app.catalog.catalog,
-                                       onOpenProduct: { nav.open(.product($0)) },
-                                       onOther: { app.recommendations.skip($0) },
-                                       onMarkReady: markReady)
+                        onOpenProduct: { Analytics.track(.recommendationOpened); nav.open(.product($0)) },
+                        onOther: { app.recommendations.skip($0) })
+                        .onAppear { if state.entryProductId != nil { Analytics.track(.recommendationShown) } }
                 }
-                if AssistantPilot.enabled {
-                    ActionRow(title: L.s("assistant_entry")) {
-                        nav.open(.assistant(productId: nil))
-                        Analytics.track(.assistantOpened(source: .home))
+                if let child = app.diary.activeChild,
+                   state.notReady || ((1...2).contains(tried) && child.profile.feedingReadiness != "ready") {
+                    ReadinessOverview(child: child, count: tried) {
+                        Analytics.track(.readinessOpened(source: "home"))
+                        nav.open(.readiness)
                     }
                 }
-                ProgressCard(introduced: state.introducedCount, goal: FeedingRules.introductionGoal,
-                             onTap: {
-                                 Analytics.track(.statsOpened)
-                                 nav.open(.stats)
-                             }).id("progress")
-                // «Пока готовимся» — пустое состояние («попробуйте продукт выше») ему противоречит.
-                if state.isEmpty && !state.notReady {
-                    EmptyState(emoji: "🥄", title: L.s("home_empty_title"), text: L.s("home_empty"))
-                }
-                if !state.attention.isEmpty {
-                    SectionTitle(L.s("home_attention"))
-                    ForEach(state.attention) { item in
-                        ProductCard(productId: item.productId, name: item.name, onTap: { nav.open(.product(item.productId)) }) {
-                            StatusBadge(status: item.status, tries: item.tries)
+                if tried == 0 {
+                    SectionTitle(L.s("rc_prepare"))
+                    AppCard(onTap: { nav.open(.preparation) }) {
+                        HStack(spacing: 14) {
+                            SharedArt(name: "readiness_highchair").frame(width: 56, height: 56)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(L.s("rc_how")).font(AppFont.titleMedium)
+                                Text(L.s("rc_how_hint")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                            }
+                            Spacer()
+                            Chevron()
                         }
-                    }
+                    }.onAppear { Analytics.track(.readinessAction(action: "preparation_shown")) }
                 }
-                if !state.todayRecords.isEmpty {
-                    SectionTitle(L.s("home_today"))
+                SectionTitle(L.s("home_today"))
                     ForEach(state.todayRecords) { record in
                         switch record {
                         case .product(let entry):
@@ -133,6 +129,21 @@ struct HomeView: View {
                             RecipeMealCard(meal: meal) {
                                 nav.open(.recipeMeal(recipeId: nil, childId: nil, entryId: meal.id))
                             }
+                        }
+                    }
+
+                AppButton(L.s("home_new_entry"), icon: "ic_add_square_fill") {
+                    let pid = state.entryProductId
+                    if pid != nil { Analytics.track(.recommendationRecord) }
+                    nav.open(.entry(entryId: nil, productId: pid, source: pid == nil ? "home" : "recommendation"))
+                }
+                SectionTitle(L.s("stats_title")).id("progress")
+                DashboardProgress()
+                if !state.attention.isEmpty {
+                    SectionTitle(L.s("home_attention"))
+                    ForEach(state.attention) { item in
+                        ProductCard(productId: item.productId, name: item.name, onTap: { nav.open(.product(item.productId)) }) {
+                            StatusBadge(status: item.status, tries: item.tries)
                         }
                     }
                 }
@@ -155,6 +166,7 @@ struct HomeView: View {
                                     footer: { Text(note).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted) })
                     }
                 }
+                GuideStrip()
             }
             .padding(.horizontal, screenPadding)
             .padding(.bottom, 24)
@@ -169,20 +181,20 @@ struct HomeView: View {
         }
         #endif
         }
-        .bottomAction {
-            // Общая кнопка записи: форма открывается с продуктом из рекомендации (его можно сменить).
-            AppButton(L.s("home_new_entry"), icon: "ic_plus") {
-                let pid = state.entryProductId
-                if pid != nil { Analytics.track(.recommendationRecord) }
-                nav.open(.entry(entryId: nil, productId: pid))
-            }
-                .padding(.horizontal, screenPadding)
-                .padding(.vertical, 12)
-        }
         .appScreen()
-        .navigationTitle(app.diary.activeChild?.name ?? L.s("tab_home"))
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { ChildMenu(onAdd: { nav.open(.child(nil)) }) }
+            if app.plus.visible && !app.plus.entitled {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { app.plus.show("home") } label: {
+                        HStack(spacing: 4) {
+                            Image("ic_sparkles").resizable().scaledToFit().frame(width: 20, height: 20)
+                            Text(L.s("plus_short")).font(AppFont.labelMedium)
+                        }.fixedSize()
+                    }
+                }
+            }
+            ToolbarItem(placement: .topBarLeading) { ChildMenu(onAdd: { nav.open(.child(nil)) }) }
         }
     }
 }
@@ -196,22 +208,30 @@ private struct TodayCard: View {
         ProductCard(productId: item.productId, name: item.name, onTap: onTap,
                     supporting: {
                         VStack(alignment: .leading, spacing: 6) {
-                            if let t = item.time { Text(UiLocale.time(t)).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted) }
-                            if let s = item.status, s != .notTried { StatusBadge(status: s, tries: item.tries) }
+                            let status = item.status == .introduced ? L.s("status_introduced") :
+                                item.status == .inProgress ? L.s("home_today_series", item.tries, FeedingRules.seriesTarget) : nil
+                            Text([item.time.map(UiLocale.time),status].compactMap { $0 }.joined(separator: " · "))
+                                .font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                            if item.status == .allergy || item.status == .excluded {
+                                StatusBadge(status: item.status ?? .excluded, tries: item.tries)
+                            } else if item.status == .reaction && item.reaction != .reaction && item.reaction != .unsure {
+                                StatusBadge(status: .reaction, tries: item.tries)
+                            }
                         }
+                    },
+                    trailing: {
+                        if !item.refused && item.reaction != .unknown { ReactionArt(value: item.reaction) }
+                        Chevron()
                     },
                     footer: {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text(L.s("home_today_question")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                            if item.refused { Text(L.s("amount_refused")) } else {
                             HStack(spacing: 10) {
-                                chip(.none, "reaction_none")
+                                chip(.good, "reaction_none")
                                 chip(.reaction, "reaction_yes")
                             }
-                            if let n = item.nextTry {
-                                Text(L.s("home_today_next", n)).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
-                            }
                         }
-                    })
+                    }})
     }
 
     /// Повторный тап снимает отметку — снова «наблюдаем».
@@ -238,21 +258,14 @@ struct ChildMenu: View {
             Divider()
             Button(action: onAdd) { Label(L.s("child_add"), image: "ic_plus") }
         } label: {
-            if let child = app.diary.activeChild { ChildAvatar(child: child, size: 34) }
+            if let child = app.diary.activeChild {
+                HStack(spacing: 6) {
+                    ChildAvatar(child: child, size: 32)
+                    Text(child.name).font(AppFont.labelLarge).lineLimit(1).truncationMode(.tail)
+                    Image(systemName: "chevron.down").font(.caption)
+                }.foregroundStyle(AppColors.ink)
+            }
         }
         .accessibilityLabel(L.s("child_switch"))
-    }
-}
-
-extension HomeView {
-    /// «Малыш уже держит голову и сидит»: отмечаем оба навыка — движок сразу предложит первые продукты.
-    func markReady() {
-        guard let c = app.diary.activeChild else { return }
-        Analytics.track(.readyMarked)
-        let yes = ProfileQuestion.Answer.yes
-        let profile = c.profile.with(.headControl, answer: yes).with(.sits, answer: yes)
-        let readiness = FeedingReadiness.evaluate(birthDate: c.birthDate, profile: profile, knownFoods: [], today: .today())
-        _ = try? app.diary.saveChild(id: c.id, name: c.name, birthDate: c.birthDate, sex: c.sex,
-                                     profile: profile.withReadiness(readiness.rawValue))
     }
 }

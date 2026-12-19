@@ -151,6 +151,9 @@ final class AppDatabase {
             }
             try db.create(index: "recipe_meals_by_child", on: "recipe_meals", columns: ["child_id", "date"])
         }
+        m.registerMigration("v8_assistant_trials") { db in
+            try db.alter(table: "assistant_turns") { $0.add(column: "entry_id", .text) }
+        }
         return m
     }
 

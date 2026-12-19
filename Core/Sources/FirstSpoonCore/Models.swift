@@ -18,6 +18,12 @@ public enum Reaction: String, CaseIterable, Codable, Sendable {
 
 /// Сколько съел.
 public enum Amount: String, CaseIterable, Codable, Sendable {
+    case little, medium, much, refused
+    public static func currentChoices(including old: Amount?) -> [Amount] {
+        let options: [Amount] = [.little, .medium, .much, .refused]
+        if let old, !options.contains(old) { return options + [old] }
+        return options
+    }
     case halfTsp = "half_tsp", tsp, twoTsp = "two_tsp", tbsp
 }
 
@@ -143,6 +149,7 @@ public struct Child: Hashable, Sendable, Identifiable {
 }
 
 public struct DiaryEntry: Hashable, Sendable, Identifiable {
+    public var isTrial: Bool { amount != .refused }
     public var id: String
     public var productId: String
     public var date: LocalDate

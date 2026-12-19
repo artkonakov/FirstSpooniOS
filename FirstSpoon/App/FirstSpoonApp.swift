@@ -39,8 +39,24 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         return true
     }
 
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let request = response.notification.request
+        let kind = request.identifier
+        let child = request.content.userInfo["child"] as? String
+        let product = request.content.userInfo["product_id"] as? String
+        await MainActor.run {
+            ReminderInbox.shared.observe(response.notification)
+            if kind == "onboarding" { Analytics.track(.reminderOpenedOnboarding) }
+            if let reminder = ReminderKind(rawValue: kind) { Analytics.track(.reminderOpened(kind: reminder.rawValue.lowercased())) }
+            ReminderInbox.shared.pending = .init(kind: kind, child: child, product: product)
+        }
+    }
+
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async
-        -> UNNotificationPresentationOptions { [.banner, .sound] }
+        -> UNNotificationPresentationOptions {
+        await MainActor.run { ReminderInbox.shared.observe(notification) }
+        return [.banner, .sound]
+    }
 }
 
 /// Корень: граф выбирается только `AppContainer.rootGraph` (вход → онбординг → приложение).
@@ -71,16 +87,44 @@ struct RootView: View {
                 NetworkBlockedView().transition(.opacity).zIndex(1)
             }
         }
+        .sheet(isPresented: Bindable(app.plus).presented) {
+            if app.plus.visible { PlusSheet() }
+        }
+
         .animation(.easeInOut(duration: 0.2), value: app.networkAccess.blocked)
         .animation(.easeInOut(duration: 0.25), value: app.rootGraph)
         // Пересчёт напоминаний на любое изменение данных и настроек.
         .onChange(of: app.catalog.catalog.products) { app.reminders.refresh(); app.diarySync?.schedule() }
         .onChange(of: app.diary.version) { app.reminders.refresh(); app.diarySync?.schedule() }
-        .task(id: app.session.state) { await app.diarySync?.refresh() }
+        .task(id: app.session.state) {
+            if case .loggedIn = app.session.state { await app.auth.refreshProfile() }
+            else { app.plus.apply(nil) }
+            await app.diarySync?.refresh()
+        }
         .onChange(of: app.reminderSettings.enabled) { app.reminders.refresh() }
+        .onChange(of: app.rootGraph) { if app.rootGraph != .onboarding { app.reminders.cancelDraftReminder() }
+            if app.rootGraph != .main {
+                ReminderInbox.shared.protectedStacks.removeAll()
+                ReminderInbox.shared.pending = nil
+            } }
         .onChange(of: app.onboarding.done) { app.reminders.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            app.diary.reload()
+            app.reminders.refresh()
+        }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { app.reminders.refresh(); app.networkAccess.refresh(); app.diarySync?.schedule() }
+            if phase == .active {
+                Task { @MainActor in
+                    for notification in await UNUserNotificationCenter.current().deliveredNotifications() {
+                        ReminderInbox.shared.observe(notification)
+                    }
+                }
+                if app.rootGraph == .main { app.diary.reload() }
+                if app.accountStarted { Task { await app.auth.refreshProfile() } }
+                app.reminders.refresh()
+                app.networkAccess.refresh()
+                app.diarySync?.schedule()
+            }
             if phase == .background { app.diarySync?.scheduleBackground() }
         }
     }

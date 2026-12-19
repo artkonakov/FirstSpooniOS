@@ -25,7 +25,7 @@ struct ChildRecord: SnakeCaseRecord, Equatable {
 
     func toDomain() -> Child {
         Child(id: id, name: name, birthDate: birthDate.flatMap(LocalDate.parse), sex: sex.flatMap(Sex.init(rawValue:)),
-              profile: ChildProfile.fromMap(profile), photo: photo)
+              profile: ReadinessCheck.forDiary(ChildProfile.fromMap(profile)), photo: photo)
     }
 }
 

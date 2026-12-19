@@ -52,13 +52,17 @@ struct AppButton: View {
                 if loading {
                     ProgressView().tint(fg)
                 } else {
-                    if let icon { Image(icon).font(.system(size: 20, weight: .bold)) }
-                    Text(title).font(size == .large ? AppFont.titleMedium : AppFont.titleSmall).lineLimit(1)
+                    if let icon {
+                        let side: CGFloat = icon == "ic_add_square_fill" ? 30 : 24
+                        Image(icon).resizable().scaledToFit().frame(width: side, height: side).accessibilityHidden(true)
+                    }
+                    Text(title).font(size == .large ? AppFont.titleMedium : AppFont.titleSmall).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .foregroundStyle(fg)
             .padding(.horizontal, size.horizontalPadding)
-            .frame(maxWidth: fill ? .infinity : nil, minHeight: size.height, maxHeight: size.height)
+            .padding(.vertical, 10)
+            .frame(maxWidth: fill ? .infinity : nil, minHeight: size.height)
             .background(bg, in: Capsule())
             .contentShape(Capsule())
         }

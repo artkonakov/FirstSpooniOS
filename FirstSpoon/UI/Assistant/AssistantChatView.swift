@@ -4,14 +4,35 @@ import FirstSpoonCore
 
 struct AssistantView: View {
     @Environment(AppContainer.self) private var app
+    @Environment(Navigator.self) private var nav
     let productId: String?
+    @AppStorage("assistant_acknowledged_owner") private var accepted = ""
+
+    private var needsEmail: Bool {
+        if case .loggedIn(.some) = app.session.state { return false }
+        return !app.plus.entitled
+    }
 
     var body: some View {
         if AssistantPilot.enabled, let child = app.diary.activeChild {
-            let owner = app.tokens.userId ?? "local"
-            AssistantChatView(child: child, store: AssistantChatStore(database: app.db, owner: owner, child: child.id),
-                              entryProductId: productId)
-                .id("\(owner):\(child.id)")
+            let scope = app.tokens.userId ?? "local"
+            if accepted != scope {
+                ScrollView {
+                    VStack(spacing: 20) {
+                        Image(systemName: "lock.shield").font(.largeTitle).foregroundStyle(AppColors.primary)
+                        Text(L.s("assistant_privacy_title")).font(AppFont.titleLarge)
+                        Text(L.s("assistant_privacy_notice")).font(AppFont.bodyLarge)
+                        AppButton(L.s("auth_continue")) { accepted = scope }
+                        Button(L.s("cancel")) { nav.back() }
+                    }.padding(screenPadding)
+                }.appScreen()
+            } else if needsEmail {
+                LinkEmailFlow(fromChat: true)
+            } else {
+                AssistantChatView(child: child, store: AssistantChatStore(database: app.db, owner: scope, child: child.id),
+                                  entryProductId: productId)
+                    .id("\(scope):\(child.id)")
+            }
         }
     }
 }
@@ -30,6 +51,9 @@ private struct AssistantChatView: View {
     @State private var turns: [AssistantTurn] = []
     @State private var initialized = false
     @State private var sending = false
+    @State private var quota: AssistantQuota?
+    @State private var rejected = false
+    private var blocked: Bool { rejected || quota?.remainingTokens == 0 }
     @State private var requestTask: Task<Void, Never>?
     @State private var requestGeneration: UUID?
     @State private var showHistory = false
@@ -44,7 +68,7 @@ private struct AssistantChatView: View {
     }
 
     private var canSend: Bool {
-        initialized && unfinished == nil && draft.utf16.count <= 1000
+        initialized && !blocked && unfinished == nil && draft.utf16.count <= 1000
             && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
@@ -53,6 +77,8 @@ private struct AssistantChatView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
                     if turns.isEmpty {
+                        Button(L.s("assistant_today_question")) { ask(L.s("assistant_today_question")) }
+                            .buttonStyle(.bordered).disabled(blocked || sending)
                         Text(L.s("assistant_privacy")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
                     }
                     ForEach(Array(turns.enumerated()), id: \.element.id) { index, turn in
@@ -68,7 +94,29 @@ private struct AssistantChatView: View {
             .onChange(of: turns.last?.reply?.answer) { _, _ in proxy.scrollTo("assistantBottom", anchor: .bottom) }
             .onChange(of: chat?.id) { _, _ in proxy.scrollTo("assistantBottom", anchor: .bottom) }
         }
+        .task(id: app.plus.entitled) { await refreshQuota() }
+        .task(id: quota?.resetAt) {
+            guard let reset = quota?.resetDate, reset > Date(), blocked else { return }
+            do { try await Task.sleep(for: .seconds(reset.timeIntervalSinceNow + 1)) } catch { return }
+            await refreshQuota()
+        }
+        .onAppear {
+            if let chat, let updated = try? store.messages(chat) { turns = updated }
+        }
         .bottomAction {
+            if blocked {
+                VStack(spacing: 8) {
+                    Text(L.s(quota?.tier == "free" ? "assistant_free_limit_title" : "assistant_limit_title")).font(AppFont.titleMedium)
+                    if let date = quota?.resetDate {
+                        Text(L.s("assistant_quota_reset", date.formatted(.dateTime.day().month().hour().minute().locale(UiLocale.locale))))
+                    }
+                    if quota?.tier == "free" && !app.plus.entitled {
+                        AppButton(L.s("plus_short"), kind: .soft) { app.plus.show("assistant") }
+                    } else {
+                        Button(L.s("assistant_check_paid_quota")) { Task { await refreshQuota() } }
+                    }
+                }.padding(screenPadding)
+            } else {
             HStack(alignment: .bottom, spacing: 10) {
                 TextField(L.s("assistant_placeholder"), text: $draft, axis: .vertical)
                     .lineLimit(1...4)
@@ -95,6 +143,7 @@ private struct AssistantChatView: View {
             .background(AppColors.surface, in: RoundedRectangle(cornerRadius: AppRadius.large))
             .padding(.horizontal, screenPadding)
             .padding(.vertical, 8)
+            }
         }
         .appScreen()
         .navigationTitle(L.s("assistant_chat_title"))
@@ -146,6 +195,14 @@ private struct AssistantChatView: View {
             .padding(.leading, 32)
             if let reply = turn.reply {
                 VStack(alignment: .leading, spacing: 8) {
+                    if let snapshot = reply.snapshot {
+                        AssistantRecommendationView(turn: turn, snapshot: snapshot, child: child.id, owner: store.owner,
+                            latest: turns.last(where: { $0.reply?.snapshot != nil })?.id == turn.id,
+                            refresh: { ask(L.s("assistant_today_question")) })
+                    } else if reply.kind == "today_recommendation" {
+                        Text(L.s("assistant_recommendation_unavailable"))
+                    }
+                    if !reply.answer.isEmpty {
                     Text(reply.answer).font(AppFont.bodyLarge)
                         .foregroundStyle(reply.kind == "urgent" ? AppColors.alert : AppColors.ink)
                         .textSelection(.enabled)
@@ -161,6 +218,12 @@ private struct AssistantChatView: View {
                         }
                     }
                     replyActions(turn, reply: reply)
+                    }
+                    if turn.id == turns.last?.id && !blocked && !sending && draft.isEmpty {
+                        ForEach(reply.followUps, id: \.self) { prompt in
+                            Button(prompt) { ask(prompt) }.buttonStyle(.bordered)
+                        }
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 6)
@@ -317,9 +380,25 @@ private struct AssistantChatView: View {
 
     private var currentScope: Bool { (app.tokens.userId ?? "local") == store.owner && app.diary.activeChild?.id == child.id }
 
+    private func ask(_ prompt: String) {
+        guard initialized, !sending, !blocked, unfinished == nil, draft.isEmpty else { return }
+        draft = prompt
+        startTurn()
+    }
+
+    private func refreshQuota() async {
+        guard currentScope, !Task.isCancelled else { return }
+        let result = await app.api.call("GET", "assistant/quota", authorized: true, as: AssistantQuota.self, expectedOwner: store.owner)
+        guard currentScope, !Task.isCancelled, case .success(let value) = result else { return }
+        if value.tier != quota?.tier || value.resetAt != quota?.resetAt || value.remainingTokens > (quota?.remainingTokens ?? 0) {
+            rejected = false
+        }
+        quota = value
+    }
+
     private func startTurn() {
         let question = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !sending, unfinished == nil, currentScope, !question.isEmpty, question.utf16.count <= 1000 else { return }
+        guard !sending, !blocked, unfinished == nil, currentScope, !question.isEmpty, question.utf16.count <= 1000 else { return }
         let value = chat ?? AssistantConversation(id: UUID().uuidString, productId: entryProduct?.id,
             productName: entryProduct?.name, title: entryProduct?.name ?? String(question.prefix(80)))
         let id = UUID().uuidString
@@ -347,7 +426,7 @@ private struct AssistantChatView: View {
     }
 
     private func retry(_ turn: AssistantTurn, newRequest: Bool) {
-        guard let chat, unfinished?.id == turn.id, !sending, currentScope else { return }
+        guard let chat, unfinished?.id == turn.id, !sending, !blocked, currentScope else { return }
         let retry = AssistantTurn(id: turn.id, requestId: newRequest ? UUID().uuidString : turn.requestId, question: turn.question,
                                   context: turn.context, reply: nil, failure: nil)
         do {
@@ -361,7 +440,7 @@ private struct AssistantChatView: View {
         sending = true
         editing = false
         let previous = turns.compactMap { item -> [AssistantMessage]? in
-            guard let reply = item.reply else { return nil }
+            guard let reply = item.reply, !reply.answer.isEmpty else { return nil }
             return [AssistantMessage(role: "user", text: item.question), AssistantMessage(role: "assistant", text: reply.answer)]
         }.suffix(3).flatMap { $0 }
         let body = AssistantRequest(requestId: turn.requestId, question: turn.question, history: previous,
@@ -381,16 +460,27 @@ private struct AssistantChatView: View {
             guard !Task.isCancelled, currentScope else { return }
             do {
                 switch result {
-                case .success(let reply):
+                case .success(let response):
+                    var reply = response
+                    // Recommendations are generated locally, never trusted from a remote snapshot.
+                    reply.snapshot = nil
+                    if response.kind == "client_action", response.action == "today_recommendation" {
+                        reply = AssistantReply(kind: "today_recommendation", answer: "", sources: [],
+                            snapshot: app.recommendations.result.map { result in
+                                AssistantSnapshot(day: .today(), current: result.recommendation, tomorrow: app.recommendations.tomorrow)
+                            })
+                    }
                     if try store.finish(turn, reply: reply, failure: nil) { Analytics.track(.assistantReplyReceived) }
                 case .failure(let error):
                     Analytics.track(.assistantRequestFailed(reason: failureReason(error)))
                     let code = error.code ?? (error.isNetwork ? "NETWORK" : "HTTP_\(error.status ?? 0)")
                     try store.finish(turn, reply: nil, failure: code)
+                    if code == "ASSISTANT_TOKEN_LIMIT" { rejected = true }
                 }
                 if currentScope {
                     try select(value)
                     history = try store.conversations()
+                    await refreshQuota()
                 }
             } catch { showError = true }
         }

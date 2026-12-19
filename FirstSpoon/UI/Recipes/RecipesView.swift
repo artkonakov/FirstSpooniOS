@@ -56,7 +56,6 @@ struct RecipesView: View {
                     let reference = selection.matches.filter { !$0.forChild }
                     if !recommended.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
-                            SectionTitle(L.s("recipes_today"))
                             Text(L.s("recipes_one_meal")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
                         }
                         grid(recommended)
@@ -95,7 +94,7 @@ struct RecipesView: View {
                         spacing: 8, onTap: { nav.open(.recipe(match.id)) }) {
                     RecipeCover(recipeId: match.id, height: 104, radius: 14)
                     Text(match.recipe.title.value()).font(AppFont.titleMedium).foregroundStyle(AppColors.ink)
-                        .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(L.s("recipes_minutes", match.recipe.minutes)).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
                     let caption = match.forChild ? (match.favoriteCount > 0 ? "recipes_favorite" : "recipes_known") : "recipes_reference"
                     Text(L.s(caption)).font(AppFont.labelMedium)
@@ -141,6 +140,7 @@ struct RecipeDetailView: View {
                     .padding(.horizontal, screenPadding).padding(.vertical, 12)
             }
         }
+        .onAppear { Analytics.track(.recipeOpened(recipe: id)) }
         .appScreen()
         .navigationTitle(L.s("tab_recipes"))
         .navigationBarTitleDisplayMode(.inline)

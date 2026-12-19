@@ -20,6 +20,12 @@ enum DemoData {
                                               sex: .female, profile: ChildProfile())
             diary.selectChild(childId)
 
+            if DemoScreen.current == "empty-diary" {
+                app.onboarding.set(true)
+                app.reminderSettings.permissionAsked = true
+                return
+            }
+
             // Введены сериями по 3 пробы.
             let series = ["zucchini", "broccoli", "cauliflower", "pumpkin", "apple", "pear", "buckwheat-groats", "rice"]
             let amounts: [Amount] = [.halfTsp, .tsp, .twoTsp]

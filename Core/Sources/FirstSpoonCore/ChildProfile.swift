@@ -39,7 +39,7 @@ public enum ProfileQuestion: String, CaseIterable, Sendable {
         }
     }
 
-    public var inOnboarding: Bool { true }
+    public var inOnboarding: Bool { !onlyBeforeStart }
 
     /// Задавать в онбординге, только если прикорм ещё не начали (ничего не отмечено в «Что малыш уже ест?»).
     public var onlyBeforeStart: Bool { self == .headControl || self == .sits || self == .foodInterest }

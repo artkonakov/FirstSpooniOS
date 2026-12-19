@@ -89,6 +89,8 @@ struct FieldLabel: View {
 /// Строка-действие в белой карточке: иконка, заголовок, значение справа, шеврон при `onTap`.
 struct ActionRow: View {
     let title: String
+    var subtitle: String?
+    var plus = false
     var value: String?
     var icon: String?
     var titleColor: Color = AppColors.ink
@@ -98,30 +100,36 @@ struct ActionRow: View {
         AppCard(padding: EdgeInsets(top: 18, leading: 20, bottom: 18, trailing: 20), onTap: onTap) {
             HStack(spacing: 14) {
                 if let icon {
-                    Image(icon).font(.system(size: 22, weight: .semibold)).foregroundStyle(AppColors.primary)
+                    Image(icon).resizable().scaledToFit().frame(width: 24, height: 24).foregroundStyle(AppColors.ink).accessibilityHidden(true)
                 }
-                Text(title).font(AppFont.titleMedium).foregroundStyle(titleColor)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(AppFont.titleMedium).foregroundStyle(titleColor)
+                    if let subtitle { Text(subtitle).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted) }
+                    if plus {
+                        Badge(text: L.s("plus_badge"), color: AppColors.primary, background: AppColors.primarySoft, icon: "ic_sparkles")
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
                 if let value { Text(value).font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted) }
+                if onTap != nil { Chevron().accessibilityHidden(true) }
             }
         }
     }
 }
 
-/// Пустое состояние: крупный эмодзи, заголовок, пояснение.
+/// Пустое состояние: иллюстрация, заголовок, пояснение.
 struct EmptyState: View {
-    let emoji: String
+    let illustration: String
     let title: String
     let text: String
     var body: some View {
         VStack(spacing: 10) {
-            Text(emoji).font(.system(size: 56))
+            SharedArt(name: illustration).frame(width: 112, height: 112)
             Text(title).font(AppFont.titleLarge).foregroundStyle(AppColors.ink)
             Text(text).font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
+        .padding(.top, 40).padding(.bottom, 8)
         .padding(.horizontal, 12)
     }
 }
@@ -159,7 +167,7 @@ struct SwitchRow: View {
 
 struct Chevron: View {
     var body: some View {
-        Image("ic_chevron_right").font(.system(size: 18, weight: .bold)).foregroundStyle(AppColors.ink)
+        Image("ic_chevron_right").resizable().scaledToFit().frame(width: 18, height: 18).foregroundStyle(AppColors.inkMuted.opacity(0.7))
             .padding(.leading, 4)
     }
 }
@@ -167,11 +175,17 @@ struct Chevron: View {
 /// Перенос элементов по строкам (чипы).
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
+    var rowSpacing: CGFloat?
+
+    private func measure(_ view: LayoutSubview, width: CGFloat) -> CGSize {
+        let ideal = view.sizeThatFits(.unspecified)
+        return ideal.width <= width ? ideal : view.sizeThatFits(.init(width: width, height: nil))
+    }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = arrange(proposal.width ?? .infinity, subviews)
         return CGSize(width: proposal.width ?? rows.map(\.width).max() ?? 0,
-                      height: rows.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(rows.count - 1, 0)))
+                      height: rows.reduce(0) { $0 + $1.height } + (rowSpacing ?? spacing) * CGFloat(max(rows.count - 1, 0)))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
@@ -179,11 +193,11 @@ struct FlowLayout: Layout {
         for row in arrange(bounds.width, subviews) {
             var x = bounds.minX
             for i in row.items {
-                let size = subviews[i].sizeThatFits(.unspecified)
+                let size = measure(subviews[i], width: bounds.width)
                 subviews[i].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
-            y += row.height + spacing
+            y += row.height + (rowSpacing ?? spacing)
         }
     }
 
@@ -192,7 +206,7 @@ struct FlowLayout: Layout {
     private func arrange(_ maxWidth: CGFloat, _ subviews: Subviews) -> [Row] {
         var rows: [Row] = [Row()]
         for i in subviews.indices {
-            let size = subviews[i].sizeThatFits(.unspecified)
+            let size = measure(subviews[i], width: maxWidth)
             if !rows[rows.count - 1].items.isEmpty && rows[rows.count - 1].width + spacing + size.width > maxWidth {
                 rows.append(Row())
             }

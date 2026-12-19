@@ -29,9 +29,12 @@ final class RecommendationRepository {
     }
 
     /// Пересчитывается при каждом обращении из View — зависимости отслеживает Observation.
-    var result: RecommendationResult? {
+    var result: RecommendationResult? { calculate(offset: 0) }
+    var tomorrow: Recommendation? { calculate(offset: 1)?.recommendation }
+
+    private func calculate(offset: Int) -> RecommendationResult? {
         guard let child = diary.activeChild, !catalog.base.products.isEmpty else { return nil }
-        let today = debugToday ?? .today()
+        let today = (debugToday ?? .today()).plusDays(offset)
         return RecommendationEngine.recommend(
             RecommendationContext(today: today, child: child, products: catalog.base.products, entries: diary.entries,
                                   marks: diary.marks, favorites: diary.favorites,

@@ -59,6 +59,7 @@ public enum FeedingStats {
     }
 
     public static func build(entries: [DiaryEntry], marks: [String: ProductMark], today: LocalDate) -> Stats {
+        let entries = entries.filter(\.isTrial)
         let progress = FeedingRules.progressByProduct(entries, marks: marks)
         // Порядок детерминирован: по первому появлению продукта в пробах, затем отметки по алфавиту (как в Android).
         var order: [String] = []

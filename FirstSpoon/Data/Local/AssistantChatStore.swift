@@ -18,6 +18,7 @@ struct AssistantTurn: Identifiable {
     var stopped = false
     var feedback: Bool?
     var repliedAt: Int64?
+    var entryID: String?
 }
 
 struct AssistantChatStore {
@@ -48,7 +49,7 @@ struct AssistantChatStore {
                                      context: try JSONDecoder().decode(AssistantContext.self, from: context),
                                      reply: try reply.map { try JSONDecoder().decode(AssistantReply.self, from: $0) },
                                      failure: row["failure"], stopped: row["stopped"],
-                                     feedback: row["feedback"], repliedAt: row["replied_at"])
+                                     feedback: row["feedback"], repliedAt: row["replied_at"], entryID: row["entry_id"])
             }
         }
     }

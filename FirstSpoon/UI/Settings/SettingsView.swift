@@ -31,6 +31,7 @@ struct SettingsView: View {
                         hint(L.s("settings_notifications_off"))
                     }
 
+                    SectionTitle(L.s("settings_interface"))
                     // Язык: своего переключателя нет (решение 2026-11-16) — открываем настройки приложения в «Настройках»
                     // iOS, там пункт «Язык». Новый язык iOS применяет, перезапуская приложение.
                     ActionRow(title: L.s("settings_language"),
@@ -78,9 +79,9 @@ struct SettingsView: View {
                     if AssistantPilot.enabled {
                         SectionTitle(L.s("settings_debug"))
                         ActionRow(title: L.s("assistant_entry")) {
-                        nav.open(.assistant(productId: nil))
-                        Analytics.track(.assistantOpened(source: .settings))
-                    }
+                            nav.open(.assistant(productId: nil))
+                            Analytics.track(.assistantOpened(source: .settings))
+                        }
                     }
                     #if DEBUG
                     Picker(L.s("settings_debug_strategy"), selection: Binding(
@@ -140,6 +141,7 @@ struct SettingsView: View {
 
 /// Привязка почты к анонимному аккаунту: почта → код. Почта занята → «Войти в этот аккаунт» (дневник с телефона сохранится).
 struct LinkEmailFlow: View {
+    var fromChat = false
     @Environment(AppContainer.self) private var app
     @Environment(Navigator.self) private var nav
     @State private var model: AuthViewModel?
@@ -151,7 +153,7 @@ struct LinkEmailFlow: View {
                     let login = make(.login)
                     login.email = model.email
                     self.model = login
-                })
+                }, fromChat: fromChat)
                 .id(ObjectIdentifier(model))
             }
         }
@@ -161,7 +163,17 @@ struct LinkEmailFlow: View {
 
     private func make(_ mode: AuthMode) -> AuthViewModel {
         let m = AuthViewModel(auth: app.auth, mode: mode)
-        m.onSuccess = { nav.path.removeAll() }
+        m.onSuccess = { [weak nav] in
+            guard let nav else { return }
+            if fromChat, let index = nav.path.lastIndex(where: {
+                if case .assistant = $0 { return true }
+                return false
+            }) {
+                nav.path.removeSubrange((index + 1)...)
+            } else {
+                nav.path.removeAll()
+            }
+        }
         return m
     }
 }

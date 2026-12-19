@@ -63,18 +63,25 @@ struct ChoiceTile: View {
     let label: String
     let selected: Bool
     var emoji: String?
+    var illustration: String?
+    var icon: String?
+    var iconColor: Color = AppColors.ink
     var minHeight: CGFloat = 64
     let action: () -> Void
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
         Button(action: action) {
-            VStack(spacing: 8) {
-                if let emoji { Text(emoji).font(.system(size: 34)) }
-                Text(label).font(AppFont.labelLarge).foregroundStyle(AppColors.ink).multilineTextAlignment(.center)
+            let horizontal = illustration?.hasPrefix("ic_entry_") == true && minHeight == 56
+            let layout = horizontal ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
+            layout {
+                if let icon { Image(icon).resizable().scaledToFit().frame(width: 32, height: 32).foregroundStyle(iconColor).accessibilityHidden(true) }
+                else if let illustration { Image(illustration).resizable().scaledToFit().frame(width: horizontal ? 30 : 36, height: horizontal ? 30 : 36) }
+                else if let emoji { Text(emoji).font(.system(size: 34)) }
+                Text(label).font(AppFont.labelLarge).foregroundStyle(AppColors.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 16)
+            .padding(.horizontal, illustration == nil && icon == nil ? 12 : 3)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity)
             .background(selected ? AppColors.primarySoft : AppColors.surface, in: shape)
             .overlay(shape.strokeBorder(selected ? AppColors.primary : .clear, lineWidth: 2))
@@ -91,15 +98,20 @@ struct ChoiceRow: View {
     let label: String
     let selected: Bool
     var emoji: String?
+    var icon: String?
+    var iconColor: Color = AppColors.ink
     let action: () -> Void
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
         Button(action: action) {
             HStack(spacing: 16) {
+                if let icon { Image(icon).resizable().scaledToFit().frame(width: 32, height: 32).foregroundStyle(iconColor).accessibilityHidden(true) }
                 if let emoji { Text(emoji).font(.system(size: 32)) }
-                Text(label).font(AppFont.titleMedium).foregroundStyle(AppColors.ink)
+                Text(label).font(AppFont.titleMedium).foregroundStyle(AppColors.ink).multilineTextAlignment(.leading)
                 Spacer()
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(selected ? AppColors.primary : AppColors.inkMuted).accessibilityHidden(true)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 14)
@@ -127,7 +139,7 @@ struct SegmentedControl<T: Hashable>: View {
                 let on = option == selected
                 Button { onSelect(option) } label: {
                     Text(label(option)).font(AppFont.labelLarge).foregroundStyle(on ? AppColors.ink : AppColors.inkMuted)
-                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.vertical, 6)
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .background(on ? AppColors.surface : .clear, in: Capsule())
                         .softShadow(radius: on ? 4 : 0)
@@ -150,12 +162,34 @@ struct AppChip: View {
 
     var body: some View {
         Button(action: action) {
-            Text(label).font(AppFont.labelLarge).foregroundStyle(selected ? AppColors.surface : AppColors.ink).lineLimit(1)
-                .padding(.horizontal, 20)
+            Text(label).font(AppFont.labelLarge).foregroundStyle(selected ? AppColors.surface : AppColors.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 8).padding(.horizontal, expand ? 10 : 20)
                 .frame(maxWidth: expand ? .infinity : nil, minHeight: 48)
                 .background(selected ? AppColors.ink : AppColors.surface, in: Capsule())
                 .overlay(Capsule().strokeBorder(selected ? AppColors.ink : AppColors.line, lineWidth: 1.5))
                 .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+struct MultiChoiceChip: View {
+    let label: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: selected ? "checkmark.square.fill" : "square")
+                    .foregroundStyle(selected ? AppColors.primary : AppColors.inkMuted)
+                    .accessibilityHidden(true)
+                Text(label).font(AppFont.labelLarge).foregroundStyle(AppColors.ink)
+            }
+            .padding(.horizontal, 14).frame(minHeight: 48)
+            .background(selected ? AppColors.primarySoft : AppColors.surface, in: Capsule())
+            .overlay(Capsule().strokeBorder(selected ? AppColors.primary : AppColors.line))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

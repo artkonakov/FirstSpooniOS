@@ -9,25 +9,46 @@ struct RecommendationCard: View {
     let catalog: Catalog
     let onOpenProduct: (String) -> Void
     let onOther: (String) -> Void
-    /// «Малыш уже держит голову и сидит» на карточке «Пока готовимся»; nil — кнопку не показываем.
+    var snapshot: AssistantSnapshot?
+    @Environment(AppContainer.self) private var app
     var onMarkReady: (() -> Void)?
+
+    private func doneText(refused: Bool, next: String?) -> String {
+        let text = L.s(refused ? "rec_refused_text" : "rec_reason_done")
+        let planned = snapshot.map { $0.tomorrow } ?? app.recommendations.tomorrow
+        guard let tomorrow = planned, let id = tomorrow.productId,
+              let name = catalog.productsById[id]?.name else { return text }
+        let suffix: String
+        switch tomorrow {
+        case .continueSeries, .tryNew:
+            if refused && id == next { suffix = L.s("rec_refused_next", name.lowercased(with: UiLocale.locale)) }
+            else if case .tryNew = tomorrow { suffix = L.s("rec_done_tomorrow_new", name) }
+            else { suffix = L.s("rec_done_tomorrow_continue", name) }
+        default: return text
+        }
+        return text + ". " + suffix
+    }
 
     var body: some View {
         switch rec {
         case .notReady(let readiness, _):
             let tooEarly = readiness == .tooEarly
+            let child = app.diary.activeChild
+            let pending = child?.profile.feedingReadiness == "pending"
             AppCard(spacing: 10) {
-                FieldLabel(L.s("rec_title_not_ready"), inset: 0).padding(.bottom, 4)
-                Text(L.s(tooEarly ? "rec_not_ready_too_early" : "rec_not_ready_skills"))
+                FieldLabel(L.s(pending ? (tooEarly ? "rc_young" : "rc_zero") : "rc_wait"), inset: 0).padding(.bottom, 4)
+                Text(pending ? (tooEarly ? L.s("rc_young_hint") : L.s("rc_zero_hint", child?.name ?? L.s("default_child_name"))) :
+                     L.s(tooEarly ? "rec_not_ready_too_early" : "rec_not_ready_skills"))
                     .font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
-                // Младше 6 месяцев кнопки нет: дело в возрасте, навыки не помогут.
-                if !tooEarly, let onMarkReady {
-                    AppButton(L.s("rec_mark_ready"), kind: .soft, size: .medium, action: onMarkReady)
+                if let onMarkReady {
+                    AppButton(L.s(tooEarly ? "rc_date" : "rc_check"), kind: .soft, size: .medium, action: onMarkReady)
                 }
             }
-        case .done:
-            TextCard(title: L.s("rec_title_done"), text: L.s("rec_reason_done"))
+        case .done(let nextID, let reasons):
+            let refused = reasons.first?.args.first == "refused"
+            TextCard(title: L.s(refused ? "rec_refused_title" : "rec_title_done"),
+                     text: doneText(refused: refused, next: nextID))
         case .nothing:
             TextCard(title: L.s("rec_title_nothing"), text: L.s("rec_reason_nothing"))
         case .wait(_, _, let reasons):
@@ -45,7 +66,7 @@ struct RecommendationCard: View {
                 Text(reasonText(reasons.first ?? Reason(.INTRO_ORDER), catalog))
                     .font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
-                if !isContinue {
+                if !isContinue && snapshot == nil {
                     AppButton(L.s("rec_other"), kind: .soft, size: .medium, icon: "ic_refresh") { onOther(id) }
                 }
             }
@@ -77,7 +98,7 @@ private struct TextCard: View {
 func reasonText(_ r: Reason, _ catalog: Catalog) -> String {
     let a0 = r.args.first ?? ""
     switch r.code {
-    case .CONTINUE_SERIES: return L.s("rec_reason_continue", r.args.first ?? "1")
+    case .CONTINUE_SERIES: return L.s("rec_reason_continue")
     case .PAUSE_AFTER_REACTION:
         let date = r.args.count > 1 ? LocalDate.parse(r.args[1]).map { UiLocale.dayMonth($0).replacingOccurrences(of: " ", with: "\u{00A0}") } ?? "" : ""
         return L.s("rec_reason_pause", catalog.productsById[a0]?.name ?? a0, date)

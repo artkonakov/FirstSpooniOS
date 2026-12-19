@@ -142,14 +142,19 @@ final class AuthRepository {
     }
 
     /// Проверка сессии при старте; гостю без аккаунта сначала создаём его. 401/410 обработает ApiClient.
-    func refreshProfile() async {
+    @ObservationIgnored var profileChanged: (UserMeResponse?) -> Void = { _ in }
+
+    @discardableResult func refreshProfile() async -> Bool {
         await ensureAnonymous()
-        guard tokens.hasSession else { return }
-        if case .success(let me) = await api.call("GET", "user/me", authorized: true, as: UserMeResponse.self),
+        guard tokens.hasSession, let owner = tokens.userId else { return false }
+        if case .success(let me) = await api.call("GET", "user/me", authorized: true, as: UserMeResponse.self), owner == me.userId, owner == tokens.userId,
            let access = tokens.accessToken {
             tokens.save(access: access, refresh: nil, userId: me.userId, email: me.email)
             if me.email != nil { session.onLoggedIn() }
+            profileChanged(me)
+            return true
         }
+        return false
     }
 
     func logout() {
@@ -197,6 +202,8 @@ final class AuthRepository {
     }
 
     private func completeLogin(access: String, refresh: String?, userId: String?, email: String?) {
+        profileChanged(nil)
+        if tokens.userId != userId && (email != nil || tokens.userId != nil) { tokens.questionnaire = nil }
         let previousOwner = defaults.string(forKey: Key.owner)
         let previousAnonymous = defaults.bool(forKey: Key.ownerAnonymous)
         // Дневник анонимного пользователя переходит к аккаунту, в который вошли; чужой (с email) — стираем.

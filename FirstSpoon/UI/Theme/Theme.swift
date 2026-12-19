@@ -56,7 +56,18 @@ let screenPadding: CGFloat = 20
 /// Типографика Onest (вариативный шрифт: вес задаём осью `wght`).
 enum AppFont {
     static func onest(_ size: CGFloat, _ weight: CGFloat) -> Font {
-        Font(uiFont(size, weight))
+        registerOnce
+        let role: Font.TextStyle
+        switch size {
+        case 32...: role = .largeTitle
+        case 24...: role = .title2
+        case 20...: role = .title3
+        case 16...: role = .body
+        case 14...: role = .subheadline
+        default: role = .caption
+        }
+        let emphasis: Font.Weight = weight >= 700 ? .bold : weight >= 600 ? .semibold : .regular
+        return Font.custom("Onest-Regular", size: size, relativeTo: role).weight(emphasis)
     }
 
     static func uiFont(_ size: CGFloat, _ weight: CGFloat) -> UIFont {
@@ -75,24 +86,24 @@ enum AppFont {
         }
     }()
 
-    static let displaySmall = onest(40, 800)   // заголовок экрана
-    static let headlineMedium = onest(32, 800) // крупные числа
+    static let displaySmall = onest(40, 700)   // заголовок экрана
+    static let headlineMedium = onest(32, 700) // крупные числа
     static let headlineSmall = onest(26, 700)  // заголовок секции
-    static let titleLarge = onest(21, 700)
-    static let titleMedium = onest(19, 700)    // название продукта, кнопки
-    static let titleSmall = onest(17, 700)
+    static let titleLarge = onest(20, 700)
+    static let titleMedium = onest(18, 600)    // название продукта, кнопки
+    static let titleSmall = onest(16, 600)
     static let bodyLarge = onest(18, 400)
     static let bodyMedium = onest(16, 400)
     static let bodySmall = onest(14, 400)
-    static let labelLarge = onest(17, 600)
-    static let labelMedium = onest(15, 700)    // бейджи
-    static let labelSmall = onest(13, 600)
+    static let labelLarge = onest(16, 600)
+    static let labelMedium = onest(14, 600)    // бейджи
+    static let labelSmall = onest(12, 600)
 }
 
 extension View {
     /// Мягкая тень карточек: почти незаметная, только чтобы белое отделялось от тёплого фона.
     func softShadow(radius: CGFloat = 10) -> some View {
-        shadow(color: .black.opacity(0.06), radius: radius / 2, x: 0, y: radius / 4)
+        shadow(color: .black.opacity(0.035), radius: radius / 2, x: 0, y: radius / 4)
     }
 }
 

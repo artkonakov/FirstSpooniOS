@@ -1,0 +1,902 @@
+[
+  {
+    "id": "choking",
+    "emergency": true,
+    "cardTitle": "guides_choking_card",
+    "title": "guides_choking_title",
+    "lead": "guides_choking_lead",
+    "cover": "feeding_guide_choking",
+    "sections": [
+      {
+        "body": "guides_choking_call",
+        "title": "guides_choking_call_title"
+      },
+      {
+        "body": "guides_choking_cough_body",
+        "title": "guides_choking_cough_title"
+      },
+      {
+        "body": "guides_choking_protocol_body",
+        "title": "guides_choking_protocol_title"
+      },
+      {
+        "body": "guides_choking_infant_body",
+        "title": "guides_choking_infant_title"
+      },
+      {
+        "body": "guides_choking_older_body",
+        "title": "guides_choking_older_title"
+      },
+      {
+        "body": "guides_choking_unconscious_body",
+        "title": "guides_choking_unconscious_title"
+      },
+      {
+        "body": "guides_choking_after_body",
+        "title": "guides_choking_after_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_erc_choking",
+        "url": "https://www.erc.edu/media/03xnpjmj/gl2025-09-pls-e.pdf"
+      },
+      {
+        "label": "guides_source_rcuk",
+        "url": "https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/paediatric-basic-life-support-guidelines"
+      }
+    ]
+  },
+  {
+    "id": "rash",
+    "emergency": true,
+    "cardTitle": "guides_rash_card",
+    "title": "guides_rash_title",
+    "lead": "guides_rash_lead",
+    "cover": "feeding_guide_rash",
+    "sections": [
+      {
+        "body": "guides_rash_emergency_body",
+        "title": "guides_rash_emergency_title"
+      },
+      {
+        "body": "guides_rash_only_body",
+        "title": "guides_rash_only_title"
+      },
+      {
+        "body": "guides_rash_note_body",
+        "title": "guides_rash_note_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_nhs_anaphylaxis",
+        "url": "https://www.nhs.uk/conditions/anaphylaxis/"
+      },
+      {
+        "label": "guides_source_bsaci",
+        "url": "https://www.bsaci.org/wp-content/uploads/2025/07/BSACI-AllergyActionPlan-Jext-Final-OCT-24.pdf"
+      },
+      {
+        "label": "guides_source_allergy_uk",
+        "url": "https://www.allergyuk.org/resources/weaning-support-pack/"
+      },
+      {
+        "label": "guides_source_nhs_food_allergy",
+        "url": "https://www.nhs.uk/conditions/food-allergy/"
+      }
+    ]
+  },
+  {
+    "id": "readiness",
+    "emergency": false,
+    "cardTitle": "guides_readiness_card",
+    "title": "guides_readiness_title",
+    "lead": "guides_readiness_lead",
+    "cover": "feeding_guide_readiness",
+    "sections": [
+      {
+        "body": "guides_readiness_signs_body",
+        "title": "guides_readiness_signs_title"
+      },
+      {
+        "body": "guides_readiness_help_body",
+        "title": "guides_readiness_help_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_nhs_start",
+        "url": "https://www.nhs.uk/best-start-in-life/baby/weaning/how-to-start-weaning-your-baby/"
+      },
+      {
+        "label": "guides_source_feeding_skills",
+        "url": "https://helpingyoucommunicate.org/article/feeding-and-swallowing-disorders-in-children"
+      }
+    ]
+  },
+  {
+    "id": "first-spoon",
+    "emergency": false,
+    "cardTitle": "guides_first_spoon_card",
+    "title": "guides_first_spoon_title",
+    "lead": "guides_first_spoon_lead",
+    "cover": "feeding_guide_first_spoon",
+    "sections": [
+      {
+        "body": "guides_first_spoon_offer_body",
+        "title": "guides_first_spoon_offer_title"
+      },
+      {
+        "body": "guides_first_spoon_stop_body",
+        "title": "guides_first_spoon_stop_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_nhs_solids",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/"
+      },
+      {
+        "label": "guides_source_nhs_safe_food",
+        "url": "https://www.nhs.uk/best-start-in-life/baby/weaning/safe-weaning/preparing-food-safely/"
+      },
+      {
+        "label": "guides_source_cdc_signals",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/mealtime/signs-your-child-is-hungry-or-full.html"
+      },
+      {
+        "label": "guides_source_cdc_amount",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/how-much-and-how-often-to-feed.html"
+      }
+    ]
+  },
+  {
+    "id": "refusal",
+    "emergency": false,
+    "cardTitle": "guides_refusal_card",
+    "title": "guides_refusal_title",
+    "lead": "guides_refusal_lead",
+    "cover": "feeding_guide_refusal",
+    "sections": [
+      {
+        "body": "guides_refusal_later_body",
+        "title": "guides_refusal_later_title"
+      },
+      {
+        "body": "guides_refusal_help_body",
+        "title": "guides_refusal_help_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_cdc_signals",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/mealtime/signs-your-child-is-hungry-or-full.html"
+      },
+      {
+        "label": "guides_source_nhs_new_foods",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/help-your-baby-enjoy-new-foods/"
+      },
+      {
+        "label": "guides_source_nhs_solids",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/"
+      },
+      {
+        "label": "guides_source_feeding_skills",
+        "url": "https://helpingyoucommunicate.org/article/feeding-and-swallowing-disorders-in-children"
+      }
+    ]
+  },
+  {
+    "id": "milk",
+    "emergency": false,
+    "cardTitle": "guides_milk_card",
+    "title": "guides_milk_title",
+    "lead": "guides_milk_lead",
+    "cover": "feeding_guide_milk",
+    "sections": [
+      {
+        "body": "guides_milk_appetite_body",
+        "title": "guides_milk_appetite_title"
+      },
+      {
+        "body": "guides_milk_role_body",
+        "title": "guides_milk_role_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_nhs_solids",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/"
+      },
+      {
+        "label": "guides_source_nhs_new_foods",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/help-your-baby-enjoy-new-foods/"
+      },
+      {
+        "label": "guides_source_cdc_amount",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/how-much-and-how-often-to-feed.html"
+      },
+      {
+        "label": "guides_source_cdc_signals",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/mealtime/signs-your-child-is-hungry-or-full.html"
+      },
+      {
+        "label": "guides_source_nhs_milk",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/drinks-and-cups-for-babies-and-young-children/"
+      }
+    ]
+  },
+  {
+    "id": "textures",
+    "emergency": false,
+    "cardTitle": "guides_textures_card",
+    "title": "guides_textures_title",
+    "lead": "guides_textures_lead",
+    "cover": "feeding_guide_textures",
+    "sections": [
+      {
+        "body": "guides_textures_serve_body",
+        "title": "guides_textures_serve_title"
+      },
+      {
+        "body": "guides_textures_help_body",
+        "title": "guides_textures_help_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_cdc_textures",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/tastes-and-textures.html"
+      },
+      {
+        "label": "guides_source_nhs_solids",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/"
+      },
+      {
+        "label": "guides_source_nhs_safe_food",
+        "url": "https://www.nhs.uk/best-start-in-life/baby/weaning/safe-weaning/preparing-food-safely/"
+      },
+      {
+        "label": "guides_source_feeding_skills",
+        "url": "https://helpingyoucommunicate.org/article/feeding-and-swallowing-disorders-in-children"
+      }
+    ]
+  },
+  {
+    "id": "allergens",
+    "emergency": false,
+    "cardTitle": "guides_allergens_card",
+    "title": "guides_allergens_title",
+    "lead": "guides_allergens_lead",
+    "cover": "feeding_guide_allergens",
+    "sections": [
+      {
+        "body": "guides_allergens_doctor_body",
+        "title": "guides_allergens_doctor_title"
+      },
+      {
+        "body": "guides_allergens_offer_body",
+        "title": "guides_allergens_offer_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_nhs_allergy",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/food-allergies-in-babies-and-young-children/"
+      },
+      {
+        "label": "guides_source_nhs_safe_food",
+        "url": "https://www.nhs.uk/best-start-in-life/baby/weaning/safe-weaning/preparing-food-safely/"
+      },
+      {
+        "label": "guides_source_allergy_uk",
+        "url": "https://www.allergyuk.org/resources/weaning-support-pack/"
+      },
+      {
+        "label": "guides_source_eaaci",
+        "url": "https://eaaci.org/guidelines-position-papers/eaaci-guidelines-on-the-management-of-ige-mediated-food-allergy/"
+      },
+      {
+        "label": "guides_source_cuh_egg",
+        "url": "https://www.cuh.nhs.uk/patient-information/introducing-egg-into-your-childs-diet-at-home/"
+      },
+      {
+        "label": "guides_source_nhs_anaphylaxis",
+        "url": "https://www.nhs.uk/conditions/anaphylaxis/"
+      },
+      {
+        "label": "guides_source_bsaci",
+        "url": "https://www.bsaci.org/wp-content/uploads/2025/07/BSACI-AllergyActionPlan-Jext-Final-OCT-24.pdf"
+      },
+      {
+        "label": "guides_source_nhs_solids",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/"
+      }
+    ]
+  },
+  {
+    "id": "start",
+    "emergency": false,
+    "cardTitle": "guides_start_card",
+    "title": "guides_start_title",
+    "lead": "guides_start_lead",
+    "cover": "feeding_guide_start",
+    "sections": [
+      {
+        "body": "guides_start_step1_body",
+        "title": "guides_start_step1_title"
+      },
+      {
+        "body": "guides_start_step2_body",
+        "title": "guides_start_step2_title"
+      },
+      {
+        "body": "guides_start_outcome3_body",
+        "title": "guides_start_outcome3_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_nhs_solids",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/"
+      },
+      {
+        "label": "guides_source_cdc_cdc",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/when-what-and-how-to-introduce-solid-foods.html"
+      },
+      {
+        "label": "guides_source_nhs_ban",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/"
+      },
+      {
+        "label": "guides_source_cdc_limit",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/foods-and-drinks-to-avoid-or-limit.html"
+      },
+      {
+        "label": "guides_source_nhs_nhsfood",
+        "url": "https://www.nhs.uk/best-start-in-life/baby/weaning/what-to-feed-your-baby/from-around-6-months/"
+      },
+      {
+        "label": "guides_source_cdc_iron",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/vitamins-minerals/iron.html"
+      },
+      {
+        "label": "guides_source_nhs_safe_food",
+        "url": "https://www.nhs.uk/best-start-in-life/baby/weaning/safe-weaning/preparing-food-safely/"
+      },
+      {
+        "label": "guides_source_cdc_choke",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/choking-hazards.html"
+      },
+      {
+        "label": "guides_source_aap_stool",
+        "url": "https://www.healthychildren.org/English/ages-stages/baby/feeding-nutrition/Pages/Starting-Solid-Foods.aspx"
+      },
+      {
+        "label": "guides_source_cdc_water2",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/foods-and-drinks-to-encourage.html"
+      }
+    ]
+  },
+  {
+    "id": "new",
+    "emergency": false,
+    "cardTitle": "guides_new_card",
+    "title": "guides_new_title",
+    "lead": "guides_new_lead",
+    "cover": "feeding_guide_new",
+    "sections": [
+      {
+        "body": "guides_new_step1_body",
+        "title": "guides_new_step1_title"
+      },
+      {
+        "body": "guides_new_step2_body",
+        "title": "guides_new_step2_title"
+      },
+      {
+        "body": "guides_new_outcome3_body",
+        "title": "guides_new_outcome3_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_cdc_cdc",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/when-what-and-how-to-introduce-solid-foods.html"
+      },
+      {
+        "label": "guides_source_nhs_allergy",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/food-allergies-in-babies-and-young-children/"
+      },
+      {
+        "label": "guides_source_nhs_solids",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/"
+      },
+      {
+        "label": "guides_source_allergy_uk",
+        "url": "https://www.allergyuk.org/resources/weaning-support-pack/"
+      }
+    ]
+  },
+  {
+    "id": "avoid",
+    "emergency": false,
+    "cardTitle": "guides_avoid_card",
+    "title": "guides_avoid_title",
+    "lead": "guides_avoid_lead",
+    "cover": "feeding_guide_avoid",
+    "sections": [
+      {
+        "body": "guides_avoid_item1_body",
+        "title": "guides_avoid_item1_title"
+      },
+      {
+        "body": "guides_avoid_item2_body",
+        "title": "guides_avoid_item2_title"
+      },
+      {
+        "body": "guides_avoid_item3_body",
+        "title": "guides_avoid_item3_title"
+      },
+      {
+        "body": "guides_avoid_item4_body",
+        "title": "guides_avoid_item4_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_nhs_ban",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/"
+      },
+      {
+        "label": "guides_source_cdc_limit",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/foods-and-drinks-to-avoid-or-limit.html"
+      },
+      {
+        "label": "guides_source_nhs_solids",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/"
+      },
+      {
+        "label": "guides_source_cdc_water2",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/foods-and-drinks-to-encourage.html"
+      },
+      {
+        "label": "guides_source_nhs_safe_food",
+        "url": "https://www.nhs.uk/best-start-in-life/baby/weaning/safe-weaning/preparing-food-safely/"
+      },
+      {
+        "label": "guides_source_cdc_choke",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/choking-hazards.html"
+      },
+      {
+        "label": "guides_source_cdc_cdc",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/when-what-and-how-to-introduce-solid-foods.html"
+      }
+    ]
+  },
+  {
+    "id": "water",
+    "emergency": false,
+    "cardTitle": "guides_water_card",
+    "title": "guides_water_title",
+    "lead": "guides_water_lead",
+    "cover": "feeding_guide_water",
+    "sections": [
+      {
+        "body": "guides_water_example1_body",
+        "title": "guides_water_example1_title"
+      },
+      {
+        "body": "guides_water_meaning2_body",
+        "title": "guides_water_meaning2_title"
+      },
+      {
+        "body": "guides_water_action3_body",
+        "title": "guides_water_action3_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_nhs_milk",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/drinks-and-cups-for-babies-and-young-children/"
+      },
+      {
+        "label": "guides_source_aap_drink",
+        "url": "https://www.healthychildren.org/English/healthy-living/nutrition/Pages/Recommended-Drinks-for-Young-Children-Ages-0-5.aspx"
+      },
+      {
+        "label": "guides_source_cdc_water2",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/foods-and-drinks-to-encourage.html"
+      },
+      {
+        "label": "guides_source_nhs_solids",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/"
+      },
+      {
+        "label": "guides_source_aap_stool",
+        "url": "https://www.healthychildren.org/English/ages-stages/baby/feeding-nutrition/Pages/Starting-Solid-Foods.aspx"
+      }
+    ]
+  },
+  {
+    "id": "stool",
+    "emergency": false,
+    "cardTitle": "guides_stool_card",
+    "title": "guides_stool_title",
+    "lead": "guides_stool_lead",
+    "cover": "feeding_guide_stool",
+    "sections": [
+      {
+        "body": "guides_stool_example1_body",
+        "title": "guides_stool_example1_title"
+      },
+      {
+        "body": "guides_stool_meaning2_body",
+        "title": "guides_stool_meaning2_title"
+      },
+      {
+        "body": "guides_stool_action3_body",
+        "title": "guides_stool_action3_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_aap_stool",
+        "url": "https://www.healthychildren.org/English/ages-stages/baby/feeding-nutrition/Pages/Starting-Solid-Foods.aspx"
+      },
+      {
+        "label": "guides_source_aap_poo",
+        "url": "https://www.healthychildren.org/English/ages-stages/baby/Pages/The-Many-Colors-of-Poop.aspx"
+      },
+      {
+        "label": "guides_source_niddk_gut",
+        "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/constipation-children/symptoms-causes"
+      },
+      {
+        "label": "guides_source_nhs_const",
+        "url": "https://www.nhs.uk/baby/health/constipation-in-children/"
+      },
+      {
+        "label": "guides_source_seattle_childrens_stool2",
+        "url": "https://www.seattlechildrens.org/conditions/a-z/stools---unusual-color/"
+      }
+    ]
+  },
+  {
+    "id": "constipation",
+    "emergency": false,
+    "cardTitle": "guides_constipation_card",
+    "title": "guides_constipation_title",
+    "lead": "guides_constipation_lead",
+    "cover": "feeding_guide_constipation",
+    "sections": [
+      {
+        "body": "guides_constipation_step1_body",
+        "title": "guides_constipation_step1_title"
+      },
+      {
+        "body": "guides_constipation_step2_body",
+        "title": "guides_constipation_step2_title"
+      },
+      {
+        "body": "guides_constipation_outcome3_body",
+        "title": "guides_constipation_outcome3_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_niddk_gut",
+        "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/constipation-children/symptoms-causes"
+      },
+      {
+        "label": "guides_source_nhs_const",
+        "url": "https://www.nhs.uk/baby/health/constipation-in-children/"
+      },
+      {
+        "label": "guides_source_nhs_baby",
+        "url": "https://www.nhs.uk/best-start-in-life/baby/feeding-your-baby/bottle-feeding/bottle-feeding-challenges/constipation-and-bottle-feeding/"
+      },
+      {
+        "label": "guides_source_seattle_childrens_gut2",
+        "url": "https://www.seattlechildrens.org/conditions/a-z/constipation/"
+      },
+      {
+        "label": "guides_source_aap_poo",
+        "url": "https://www.healthychildren.org/English/ages-stages/baby/Pages/The-Many-Colors-of-Poop.aspx"
+      },
+      {
+        "label": "guides_source_nhs_milk",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/drinks-and-cups-for-babies-and-young-children/"
+      },
+      {
+        "label": "guides_source_aap_drink",
+        "url": "https://www.healthychildren.org/English/healthy-living/nutrition/Pages/Recommended-Drinks-for-Young-Children-Ages-0-5.aspx"
+      },
+      {
+        "label": "guides_source_nhs_solids",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/"
+      },
+      {
+        "label": "guides_source_cdc_water2",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/foods-and-drinks-to-encourage.html"
+      },
+      {
+        "label": "guides_source_niddk_gut3",
+        "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/constipation-children/treatment"
+      }
+    ]
+  },
+  {
+    "id": "jars",
+    "emergency": false,
+    "cardTitle": "guides_jars_card",
+    "title": "guides_jars_title",
+    "lead": "guides_jars_lead",
+    "cover": "feeding_guide_jars",
+    "sections": [
+      {
+        "body": "guides_jars_criterion1_body",
+        "title": "guides_jars_criterion1_title"
+      },
+      {
+        "body": "guides_jars_criterion2_body",
+        "title": "guides_jars_criterion2_title"
+      },
+      {
+        "body": "guides_jars_choice3_body",
+        "title": "guides_jars_choice3_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_nhs_start",
+        "url": "https://www.nhs.uk/best-start-in-life/baby/weaning/how-to-start-weaning-your-baby/"
+      },
+      {
+        "label": "guides_source_cdc_cdc",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/when-what-and-how-to-introduce-solid-foods.html"
+      },
+      {
+        "label": "guides_source_nhs_solids",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/"
+      },
+      {
+        "label": "guides_source_nhs_allergy",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/food-allergies-in-babies-and-young-children/"
+      },
+      {
+        "label": "guides_source_nhs_ban",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/"
+      },
+      {
+        "label": "guides_source_cdc_limit",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/foods-and-drinks-to-avoid-or-limit.html"
+      },
+      {
+        "label": "guides_source_fda_jar",
+        "url": "https://www.fda.gov/food/people-risk-foodborne-illness/once-baby-arrives-food-safety-moms-be"
+      },
+      {
+        "label": "guides_source_nhs_solid",
+        "url": "https://www.nhs.uk/best-start-in-life/baby/weaning/safe-weaning/storing-and-reheating-food/"
+      }
+    ]
+  },
+  {
+    "id": "self",
+    "emergency": false,
+    "cardTitle": "guides_self_card",
+    "title": "guides_self_title",
+    "lead": "guides_self_lead",
+    "cover": "feeding_guide_self",
+    "sections": [
+      {
+        "body": "guides_self_criterion1_body",
+        "title": "guides_self_criterion1_title"
+      },
+      {
+        "body": "guides_self_criterion2_body",
+        "title": "guides_self_criterion2_title"
+      },
+      {
+        "body": "guides_self_choice3_body",
+        "title": "guides_self_choice3_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_nhs_solids",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/"
+      },
+      {
+        "label": "guides_source_nhs_nhsfood",
+        "url": "https://www.nhs.uk/best-start-in-life/baby/weaning/what-to-feed-your-baby/from-around-6-months/"
+      },
+      {
+        "label": "guides_source_cdc_cdc",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/when-what-and-how-to-introduce-solid-foods.html"
+      },
+      {
+        "label": "guides_source_nhs_safe_food",
+        "url": "https://www.nhs.uk/best-start-in-life/baby/weaning/safe-weaning/preparing-food-safely/"
+      },
+      {
+        "label": "guides_source_aap_stool",
+        "url": "https://www.healthychildren.org/English/ages-stages/baby/feeding-nutrition/Pages/Starting-Solid-Foods.aspx"
+      },
+      {
+        "label": "guides_source_cdc_choke",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/choking-hazards.html"
+      }
+    ]
+  },
+  {
+    "id": "gagging",
+    "emergency": true,
+    "cardTitle": "guides_gagging_card",
+    "title": "guides_gagging_title",
+    "lead": "guides_gagging_lead",
+    "cover": "feeding_guide_gagging",
+    "sections": [
+      {
+        "body": "guides_gagging_branch1_body",
+        "title": "guides_gagging_branch1_title"
+      },
+      {
+        "body": "guides_gagging_branch2_body",
+        "title": "guides_gagging_branch2_title"
+      },
+      {
+        "body": "guides_gagging_escalation3_body",
+        "title": "guides_gagging_escalation3_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_erc_choking",
+        "url": "https://www.erc.edu/media/03xnpjmj/gl2025-09-pls-e.pdf"
+      },
+      {
+        "label": "guides_source_rcuk",
+        "url": "https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/paediatric-basic-life-support-guidelines"
+      },
+      {
+        "label": "guides_source_nhs_gagging",
+        "url": "https://www.nhs.uk/best-start-in-life/baby/weaning/safe-weaning/choking-and-gagging-on-food/"
+      },
+      {
+        "label": "guides_source_nhs_safe_food",
+        "url": "https://www.nhs.uk/best-start-in-life/baby/weaning/safe-weaning/preparing-food-safely/"
+      }
+    ]
+  },
+  {
+    "id": "plate",
+    "emergency": false,
+    "cardTitle": "guides_plate_card",
+    "title": "guides_plate_title",
+    "lead": "guides_plate_lead",
+    "cover": "feeding_guide_plate",
+    "sections": [
+      {
+        "body": "guides_plate_step1_body",
+        "title": "guides_plate_step1_title"
+      },
+      {
+        "body": "guides_plate_step2_body",
+        "title": "guides_plate_step2_title"
+      },
+      {
+        "body": "guides_plate_outcome3_body",
+        "title": "guides_plate_outcome3_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_nhs_solids",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/"
+      },
+      {
+        "label": "guides_source_cdc_water2",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/foods-and-drinks-to-encourage.html"
+      },
+      {
+        "label": "guides_source_cdc_iron",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/vitamins-minerals/iron.html"
+      },
+      {
+        "label": "guides_source_nhs_nhsfood",
+        "url": "https://www.nhs.uk/best-start-in-life/baby/weaning/what-to-feed-your-baby/from-around-6-months/"
+      },
+      {
+        "label": "guides_source_cdc_cdc",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/when-what-and-how-to-introduce-solid-foods.html"
+      },
+      {
+        "label": "guides_source_aap_stool",
+        "url": "https://www.healthychildren.org/English/ages-stages/baby/feeding-nutrition/Pages/Starting-Solid-Foods.aspx"
+      },
+      {
+        "label": "guides_source_who_who",
+        "url": "https://www.who.int/News-Room/Fact-Sheets/Detail/Infant-and-Young-Child-Feeding"
+      }
+    ]
+  },
+  {
+    "id": "meals",
+    "emergency": false,
+    "cardTitle": "guides_meals_card",
+    "title": "guides_meals_title",
+    "lead": "guides_meals_lead",
+    "cover": "feeding_guide_meals",
+    "sections": [
+      {
+        "body": "guides_meals_example1_body",
+        "title": "guides_meals_example1_title"
+      },
+      {
+        "body": "guides_meals_meaning2_body",
+        "title": "guides_meals_meaning2_title"
+      },
+      {
+        "body": "guides_meals_action3_body",
+        "title": "guides_meals_action3_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_nhs_solids",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/"
+      },
+      {
+        "label": "guides_source_who_who",
+        "url": "https://www.who.int/News-Room/Fact-Sheets/Detail/Infant-and-Young-Child-Feeding"
+      },
+      {
+        "label": "guides_source_cdc_water2",
+        "url": "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/foods-and-drinks-to-encourage.html"
+      }
+    ]
+  },
+  {
+    "id": "storage",
+    "emergency": false,
+    "cardTitle": "guides_storage_card",
+    "title": "guides_storage_title",
+    "lead": "guides_storage_lead",
+    "cover": "feeding_guide_storage",
+    "sections": [
+      {
+        "body": "guides_storage_item1_body",
+        "title": "guides_storage_item1_title"
+      },
+      {
+        "body": "guides_storage_item2_body",
+        "title": "guides_storage_item2_title"
+      },
+      {
+        "body": "guides_storage_item3_body",
+        "title": "guides_storage_item3_title"
+      },
+      {
+        "body": "guides_storage_item4_body",
+        "title": "guides_storage_item4_title"
+      }
+    ],
+    "sources": [
+      {
+        "label": "guides_source_fda_jar",
+        "url": "https://www.fda.gov/food/people-risk-foodborne-illness/once-baby-arrives-food-safety-moms-be"
+      },
+      {
+        "label": "guides_source_nhs_solid",
+        "url": "https://www.nhs.uk/best-start-in-life/baby/weaning/safe-weaning/storing-and-reheating-food/"
+      },
+      {
+        "label": "guides_source_nhs_storage",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/childrens-food-safety-and-hygiene/"
+      }
+    ]
+  }
+]

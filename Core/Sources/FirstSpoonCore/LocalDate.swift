@@ -2,7 +2,7 @@ import Foundation
 
 /// Календарная дата без часового пояса (аналог `java.time.LocalDate`).
 /// Хранится как число дней от 1970-01-01, поэтому арифметика не зависит от часового пояса и DST.
-public struct LocalDate: Hashable, Comparable, Sendable, CustomStringConvertible {
+public struct LocalDate: Hashable, Comparable, Sendable, CustomStringConvertible, Codable {
     public let epochDay: Int
 
     public init(epochDay: Int) { self.epochDay = epochDay }

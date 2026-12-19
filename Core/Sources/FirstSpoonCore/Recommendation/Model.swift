@@ -30,14 +30,14 @@ public struct Stage: Hashable, Sendable {
 }
 
 /// Почему продукт рекомендован / исключён / пауза. UI превращает код в текст.
-public struct Reason: Hashable, Sendable, CustomStringConvertible {
+public struct Reason: Hashable, Sendable, CustomStringConvertible, Codable {
     public let code: ReasonCode
     public let args: [String]
     public init(_ code: ReasonCode, _ args: [String] = []) { self.code = code; self.args = args }
     public var description: String { "Reason(code=\(code.rawValue), args=\(args))" }
 }
 
-public enum ReasonCode: String, CaseIterable, Sendable {
+public enum ReasonCode: String, CaseIterable, Sendable, Codable {
     // Приоритетные ситуации
     case CONTINUE_SERIES, PAUSE_AFTER_REACTION, DONE_TODAY, NOT_READY
     // Фильтры
@@ -51,7 +51,7 @@ public enum ReasonCode: String, CaseIterable, Sendable {
     case NOTHING_LEFT
 }
 
-public enum Recommendation: Hashable, Sendable {
+public enum Recommendation: Hashable, Sendable, Codable {
     /// Новый продукт.
     case tryNew(productId: String, reasons: [Reason])
     /// Продолжить начатую серию.

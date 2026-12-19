@@ -54,6 +54,7 @@ def main():
     # Иконки интерфейса: залитые SVG из Android icons/ → Assets.xcassets/Icons (шаблонные, для tint).
     # Ключ — имя drawable в Android (ic_*), значение — файл SVG из icons/.
     ui_icons = {
+        "ic_add_square_fill": "add-square-fill",
         "ic_arrow_back": "arrow-back-fill",
         "ic_ban": "ban-fill",
         "ic_check_circle_fill": "check-circle-fill",

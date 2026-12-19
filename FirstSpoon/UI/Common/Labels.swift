@@ -5,6 +5,7 @@ import FirstSpoonCore
 enum Labels {
     static func label(_ a: Amount) -> String {
         switch a {
+        case .little, .medium, .much, .refused: return L.s("amount_" + a.rawValue)
         case .halfTsp: return L.s("amount_half_tsp")
         case .tsp: return L.s("amount_tsp")
         case .twoTsp: return L.s("amount_two_tsp")
@@ -30,7 +31,7 @@ enum Labels {
     static func emoji(_ s: Sex) -> String { s == .male ? "👦" : "👧" }
 
     /// Четыре реакции, которые выбирает пользователь (`.unknown` — «не отмечено»).
-    static let reactionChoices: [Reaction] = [.good, .none, .unsure, .reaction]
+    static let reactionChoices: [Reaction] = [.good, .unsure, .reaction]
 
     static func label(_ r: Reaction) -> String {
         switch r {

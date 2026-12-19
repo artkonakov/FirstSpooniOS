@@ -1,4 +1,5 @@
 import Foundation
+import FirstSpoonCore
 import Observation
 
 /// Настройки устройства (не данные дневника) — в UserDefaults, как prefs в Android.
@@ -16,6 +17,7 @@ final class OnboardingStore {
         self.defaults = defaults
         done = defaults.bool(forKey: "onboarding_done")
         doneAt = defaults.object(forKey: "onboarding_done_at") as? Date
+        if done { defaults.set(true, forKey: "ever_onboarded") }
         if done && doneAt == nil {
             doneAt = Date()
             defaults.set(doneAt, forKey: "onboarding_done_at")
@@ -23,6 +25,7 @@ final class OnboardingStore {
     }
 
     func set(_ value: Bool) {
+        if value { defaults.set(true, forKey: "ever_onboarded") }
         done = value
         doneAt = value ? Date() : nil
         defaults.set(value, forKey: "onboarding_done")
@@ -63,6 +66,7 @@ final class ReminderSettings {
     }
 
     func setEnabled(_ value: Bool) {
+        if !enabled && value { Analytics.track(.reminderEnabled) }
         enabled = value
         defaults.set(value, forKey: "reminders_enabled")
     }

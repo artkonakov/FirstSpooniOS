@@ -2,7 +2,7 @@ import SwiftUI
 import FirstSpoonCore
 
 /// Дети и вход в настройки. Аккаунт, выход и удаление — на экране настроек.
-/// Подписка «Плюс» на iOS пока не подключена (StoreKit — следующий этап), карточку не показываем.
+
 struct ProfileView: View {
     @Environment(AppContainer.self) private var app
     @Environment(Navigator.self) private var nav
@@ -15,15 +15,21 @@ struct ProfileView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                SectionTitle(L.s("profile_children"))
                 ForEach(app.diary.children) { child in
                     ChildCard(child: child, active: child.id == app.diary.activeChild?.id,
                               onTap: { app.diary.selectChild(child.id) }, onEdit: { nav.open(.child(child.id)) })
                 }
+                AppButton(L.s("rc_title"), kind: .soft) { Analytics.track(.readinessOpened(source: "profile")); nav.open(.readiness) }
                 AppButton(L.s("child_add"), kind: .soft, icon: "ic_plus") { nav.open(.child(nil)) }
                 Spacer().frame(height: 12)
-                if app.diary.activeChild != nil {
-                    ActionRow(title: L.s("export_row"), icon: "ic_document") {
+                if app.plus.entitled {
+                    SectionTitle(L.s("paywall_active_title"))
+                } else if app.plus.visible {
+                    ActionRow(title: L.s("profile_plus_subscribe"), icon: "ic_sparkles") { app.plus.show("profile") }
+                }
+                if app.plus.visible, app.diary.activeChild != nil {
+                    ActionRow(title: L.s("export_row"), subtitle: L.s("export_row_hint"), plus: true, icon: "ic_document") {
+                        guard app.plus.entitled else { app.plus.show("pdf"); return }
                         // Есть фото проб — сначала спрашиваем, какие класть в отчёт; нет — сразу без фото.
                         if app.diary.entries.contains(where: { !$0.photos.isEmpty }) ||
                             app.diary.recipeMeals.contains(where: { !$0.photos.isEmpty }) {
@@ -71,6 +77,7 @@ struct ProfileView: View {
                                            recipeMeals: app.diary.recipeMeals)
         do {
             exported = try DiaryPdfExporter.export(input)
+            Analytics.track(.premiumFeatureUsed(feature: "pdf", access: app.plus.accessKind))
             Analytics.track(.diaryExported(photos: mode.rawValue))
         } catch {
             exportFailed = true
@@ -143,7 +150,7 @@ struct ChildEditView: View {
                               icon: "ic_tab_diary") { pickDate = true }
                     FieldLabel(L.s("child_sex")).padding(.top, 8)
                     SegmentedControl(options: Sex.allCases, selected: sex, label: Labels.label) { sex = sex == $0 ? nil : $0 }
-                    ForEach(ProfileQuestion.allCases, id: \.self) { q in
+                    ForEach(ProfileQuestion.allCases.filter(\.inOnboarding), id: \.self) { q in
                         FieldLabel(Labels.shortLabel(q)).padding(.top, 12)
                         QuestionInput(question: q, profile: profile, allergens: app.catalog.base.allergens,
                                       onSingle: { profile = profile.toggleSingle(q, $0) },

@@ -7,13 +7,16 @@ enum Route: Hashable {
     case recipe(String)
     case recipeMeal(recipeId: String?, childId: String?, entryId: String?)
     /// Новая проба (`entryId` = nil, можно с продуктом) или редактирование.
-    case entry(entryId: String?, productId: String?)
+    case entry(entryId: String?, productId: String?, source: String = "other")
     case customProduct(query: String)
     case editCustomProduct(String)
     case child(String?)
     case settings
     case devices
-    case stats
+    case stats, category(String), preparation
+    case readiness
+    case guides, article(String)
+    case assistantTrial(AssistantTrial)
     case assistant(productId: String?)
     case linkEmail
     case authCode(AuthViewModel)
@@ -22,7 +25,16 @@ enum Route: Hashable {
 /// Стек навигации одной вкладки.
 @MainActor @Observable
 final class Navigator {
+    let id = UUID()
     var path: [Route] = []
+    var protectsDraft: Bool {
+        path.contains { route in
+            switch route {
+            case .entry, .assistantTrial, .recipeMeal, .child, .customProduct, .editCustomProduct, .readiness, .linkEmail, .authCode: return true
+            default: return false
+            }
+        }
+    }
     func open(_ r: Route) { path.append(r) }
     func back() { if !path.isEmpty { path.removeLast() } }
 }
@@ -34,12 +46,42 @@ private enum Tab: Hashable { case home, diary, products, recipes, profile }
 /// Переключение вкладок сохраняет стек каждой (решение пользователя 2026-11-19, «вариант 1»).
 struct MainFlow: View {
     @Environment(AppContainer.self) private var app
+    private func handleTap() {
+        let inbox = ReminderInbox.shared
+        guard let tap = inbox.pending, !inbox.editing, !home.protectsDraft, inbox.protectedStacks.isEmpty, !app.plus.presented, app.handoff == nil else { return }
+        inbox.pending = nil
+        app.diary.reload()
+        tab = .home
+        home.path = []
+        guard app.reminderSettings.enabled else { return }
+        if let id = tap.child, tap.kind == "six_month:" + id {
+            guard let child = app.diary.children.first(where: { $0.id == id }),
+                  child.profile.answers["born_at_term"] == "yes", child.profile.feedingReadiness == "too_early",
+                  child.profile.answers["six_month_reminder"] != "false", child.birthDate?.plusMonths(6) == .today(),
+                  !app.diary.hasTriedFoods(id) else { return }
+            app.diary.selectChild(id)
+        }
+        let destination = ReminderDestination.resolve(kind: tap.kind, childID: tap.child, productID: tap.product,
+            active: app.diary.activeChild, recommendation: app.recommendations.result?.recommendation, today: .today(), due: app.reminders.plan(due: true))
+        switch destination {
+        case .home: break
+        case .newEntry: home.open(.entry(entryId: nil, productId: nil, source: "reminder"))
+        case .readiness:
+            Analytics.track(.readinessOpened(source: "notification"))
+            home.open(.readiness)
+        case .product(let product):
+            if app.catalog.catalog.productsById[product] != nil { home.open(.product(product)) }
+        }
+    }
+
+    @State private var home = Navigator()
     @State private var tab = MainFlow.initialTab
     @State private var catalogState = CatalogViewState()
 
     var body: some View {
         TabView(selection: $tab) {
-            TabStack(initialPath: MainFlow.initialHomePath) { HomeView() }
+            NavigationStack(path: $home.path) { HomeView().withAssistant().routes() }
+                .environment(home)
                 .tabItem { Label(L.s("tab_home"), image: "ic_tab_home") }
                 .tag(Tab.home)
             TabStack { DiaryView() }
@@ -58,10 +100,20 @@ struct MainFlow: View {
                 .tag(Tab.profile)
         }
         .tint(AppColors.primary)
+        .sheet(item: Bindable(app).handoff, onDismiss: { handleTap() }) { offer in HandoffSheet(offer: offer) }
+        .onChange(of: app.returnHome) { home.path = []; tab = .home }
+        .onChange(of: ReminderInbox.shared.pending?.id, initial: true) { handleTap() }
+        .onChange(of: ReminderInbox.shared.protectedStacks) { handleTap() }
+        .onChange(of: home.protectsDraft) { handleTap() }
+        .onChange(of: app.plus.presented) { handleTap() }
+        .onChange(of: ReminderInbox.shared.editing) { handleTap() }
         .onAppear {
+            #if DEBUG
+            if let screen = DemoScreen.current, screen != "home" { home.path = MainFlow.initialHomePath }
+            #endif
             app.reminders.askPermissionOnce()
             app.reminders.refresh()
-            Task { await app.auth.refreshProfile() }
+
         }
     }
 }
@@ -81,8 +133,12 @@ struct TabStack<Root: View>: View {
     }
 
     var body: some View {
-        NavigationStack(path: $nav.path) { root().routes(onRecipeLogged: onRecipeLogged) }
+        NavigationStack(path: $nav.path) { root().withAssistant().routes(onRecipeLogged: onRecipeLogged) }
             .environment(nav)
+            .onChange(of: nav.protectsDraft, initial: true) {
+                if nav.protectsDraft { ReminderInbox.shared.protectedStacks.insert(nav.id) }
+                else { ReminderInbox.shared.protectedStacks.remove(nav.id) }
+            }
     }
 }
 
@@ -99,17 +155,33 @@ extension View {
             case .recipe(let id): RecipeDetailView(id: id)
             case .recipeMeal(let recipeId, let childId, let entryId):
                 RecipeMealView(recipeId: recipeId, childId: childId, entryId: entryId, onNewMealSaved: onRecipeLogged)
-            case .entry(let entryId, let productId): EntryView(entryId: entryId, productId: productId)
+            case .entry(let entryId, let productId, let source): EntryView(entryId: entryId, productId: productId, source: source)
             case .customProduct(let query): CustomProductView(initialName: query)
             case .editCustomProduct(let id): CustomProductView(editId: id)
             case .child(let id): ChildEditView(childId: id)
             case .settings: SettingsView()
             case .devices: DevicesView()
             case .stats: StatsView()
+            case .category(let id): CategoryProducts(id: id)
+            case .preparation: PreparationView()
+            case .readiness: ReadinessView()
+            case .guides: GuidesView()
+            case .article(let id): GuideDestination(id: id)
+            case .assistantTrial(let trial): EntryView(entryId: nil, productId: trial.product, source: "assistant", trial: trial)
             case .assistant(let id): AssistantView(productId: id)
             case .linkEmail: LinkEmailFlow()
             case .authCode(let m): AuthCodeView(model: m)
             }
+    }
+}
+
+private struct CategoryProducts: View {
+    @Environment(Navigator.self) private var nav
+    @State private var state = CatalogViewState()
+    let id: String
+    var body: some View {
+        CatalogView(state: state, onPick: { nav.open(.product($0)) })
+            .onAppear { state.categoryID = id }
     }
 }
 
@@ -126,9 +198,10 @@ extension MainFlow {
     fileprivate static var initialTab: Tab {
         #if DEBUG
         switch DemoScreen.current {
-        case "diary": return .diary
+        case "diary", "empty-diary": return .diary
+        case "profile": return .profile
         case let s? where s == "recipes" || s.hasPrefix("recipe:"): return .recipes
-        case "catalog", "entry": return .products
+        case "catalog", "entry", "compare-entry": return .products
         case let s? where s.hasPrefix("product:") || s.hasPrefix("assistant-product:"): return .products
         default: return .home
         }
@@ -140,6 +213,10 @@ extension MainFlow {
     fileprivate static var initialHomePath: [Route] {
         #if DEBUG
         // Скриншоты и проверка экрана статистики без касаний: `-demo_screen stats`.
+        if DemoScreen.current == "preparation" { return [.preparation] }
+        if DemoScreen.current == "readiness" { return [.readiness] }
+        if DemoScreen.current == "choking" { return [.article("choking")] }
+        if DemoScreen.current == "guides" { return [.guides] }
         if DemoScreen.current == "stats" { return [.stats] }
         if DemoScreen.current == "assistant" { return [.assistant(productId: nil)] }
         if DemoScreen.current == "assistant-settings" { return [.settings] }
@@ -151,7 +228,7 @@ extension MainFlow {
         #if DEBUG
         switch DemoScreen.current {
         case let s? where s.hasPrefix("product:"): return [.product(String(s.dropFirst("product:".count)))]
-        case "entry": return [.product("broccoli"), .entry(entryId: nil, productId: "broccoli")]
+        case "entry", "compare-entry": return [.product("broccoli"), .entry(entryId: nil, productId: "broccoli")]
         case let s? where s.hasPrefix("assistant-product:"):
             let id = String(s.dropFirst("assistant-product:".count))
             return [.product(id), .assistant(productId: id)]

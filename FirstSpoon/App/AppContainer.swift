@@ -9,6 +9,9 @@ enum RootGraph { case auth, onboarding, main }
 final class AppContainer {
     @ObservationIgnored let tokens: TokenStore
     let session: SessionManager
+    var handoff: FeedingHandoff?
+    var returnHome = UUID()
+    let plus = PlusStore()
     @ObservationIgnored let db: AppDatabase
     @ObservationIgnored let photos: PhotoStore
     @ObservationIgnored let api: ApiClient
@@ -59,7 +62,13 @@ final class AppContainer {
             })
         }
 
+        if let snapshot = tokens.plusSnapshot { plus.apply(snapshot, restored: true) }
+        auth.profileChanged = { [weak self] profile in
+            self?.tokens.plusSnapshot = profile
+            self?.plus.apply(profile)
+        }
         auth.onUserDataCleared = { [unowned self] in
+            plus.apply(nil)
             catalog.reload()
             diary.reload()
         }

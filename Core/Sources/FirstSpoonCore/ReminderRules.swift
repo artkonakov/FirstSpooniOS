@@ -46,6 +46,9 @@ public struct PlannedReminder: Hashable, Sendable {
     }
 
     /// Одно напоминание на вид: идентификатор запроса в UNUserNotificationCenter.
+    fileprivate func at(_ time: LocalDateTime) -> Self {
+        Self(kind: kind, fireAt: time, childName: childName, productIds: productIds, productNames: productNames)
+    }
     public var id: String { kind.rawValue }
 }
 
@@ -64,14 +67,32 @@ public enum ReminderRules {
     public static let seriesGiveUpDays = 7
 
     public static func plan(_ input: ReminderInput) -> [PlannedReminder] {
-        guard input.enabled else { return [] }
+        candidates(input).map { $0.at(schedule($0.fireAt, now: input.now)) }
+    }
+
+    public static func due(_ input: ReminderInput) -> [PlannedReminder] {
+        let now = input.now
+        guard now.time >= dayStart, now.time < dayEnd else { return [] }
+        return candidates(input).compactMap { item in
+            var at = item.fireAt
+            if at.time < dayStart { at = at.date.atTime(morning) }
+            if at.time >= dayEnd { at = at.date.plusDays(1).atTime(morning) }
+            if at.date < now.date { at = now.date.atTime(morning) }
+            return at <= now ? item.at(at) : nil
+        }
+    }
+
+    private static func candidates(_ input: ReminderInput) -> [PlannedReminder] {
+        guard input.enabled, input.readyForNewFoods else { return [] }
+        var input = input
+        input.entries = input.entries.filter(\.isTrial)
         return [firstEntry(input), continueSeries(input)].compactMap { $0 }
     }
 
     private static func firstEntry(_ input: ReminderInput) -> PlannedReminder? {
         guard let onboarded = input.onboardedAt, input.entries.isEmpty, input.readyForNewFoods else { return nil }
         if onboarded.daysUntil(input.now) >= firstEntryGiveUpDays { return nil }
-        let at = schedule(onboarded.plusHours(firstEntryDelayHours), now: input.now)
+        let at = onboarded.plusHours(firstEntryDelayHours)
         return PlannedReminder(kind: .firstEntry, fireAt: at, childName: input.childName)
     }
 
@@ -84,7 +105,7 @@ public enum ReminderRules {
               last.daysUntil(today) < seriesGiveUpDays else { return nil }
         let pauseUntil = Series.pauseUntil(input.entries, today: today, pauseDays: Strategies.safety.reactionPauseDays)
         let day = max(last.plusDays(1), pauseUntil ?? last.plusDays(1))
-        let at = schedule(day.atTime(morning), now: input.now)
+        let at = day.atTime(morning)
         return PlannedReminder(kind: .continueSeries, fireAt: at, childName: input.childName,
                                productIds: [active], productNames: [input.productNames[active] ?? active])
     }
@@ -100,5 +121,24 @@ public enum ReminderRules {
     private static func nextMorning(_ now: LocalDateTime) -> LocalDateTime {
         let todayMorning = now.toLocalDate().atTime(morning)
         return now.isBefore(todayMorning) ? todayMorning : todayMorning.plusDays(1)
+    }
+}
+
+/// Resolve a tap against the current child and recommendation, including any
+/// pauses or diary changes since the notification was scheduled.
+public enum ReminderDestination: Equatable, Sendable {
+    case home, readiness, newEntry, product(String)
+
+    public static func resolve(kind: String, childID: String?, productID: String?, active: Child?,
+                               recommendation: Recommendation?, today: LocalDate, due: [PlannedReminder]) -> Self {
+        guard let child = active, child.id == childID else { return .home }
+        if kind == "six_month:" + child.id, child.profile.feedingReadiness == "too_early",
+           child.profile.answers["six_month_reminder"] != "false",
+           let birth = child.birthDate, birth.plusMonths(6) == today { return .readiness }
+        guard let current = due.first(where: { $0.id == kind }) else { return .home }
+        if current.kind == .firstEntry { return .newEntry }
+        if kind == ReminderKind.continueSeries.rawValue, current.productIds.first == productID,
+           case .continueSeries(let id, _, _) = recommendation, id == productID { return .product(id) }
+        return .home
     }
 }

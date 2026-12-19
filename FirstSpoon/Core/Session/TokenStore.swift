@@ -30,8 +30,26 @@ final class TokenStore: @unchecked Sendable {
         write("email", email)
     }
 
+    var questionnaire: String? {
+        get { read("questionnaire") }
+        set { write("questionnaire", newValue) }
+    }
+
+    var plusSnapshot: UserMeResponse? {
+        get {
+            guard let raw = read("plus_snapshot"), let data = raw.data(using: .utf8),
+                  let profile = try? JSONDecoder().decode(UserMeResponse.self, from: data),
+                  profile.userId == userId, hasSession else { return nil }
+            return profile
+        }
+        set {
+            let data = newValue.flatMap { try? JSONEncoder().encode($0) }
+            write("plus_snapshot", data.flatMap { String(data: $0, encoding: .utf8) })
+        }
+    }
+
     func clear() {
-        for key in ["access_token", "refresh_token", "user_id", "email"] { write(key, nil) }
+        for key in ["plus_snapshot", "questionnaire", "access_token", "refresh_token", "user_id", "email"] { write(key, nil) }
     }
 
     private func read(_ key: String) -> String? {
