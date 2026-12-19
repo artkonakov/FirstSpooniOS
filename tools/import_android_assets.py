@@ -55,6 +55,10 @@ def main():
     # Ключ — имя drawable в Android (ic_*), значение — файл SVG из icons/.
     ui_icons = {
         "ic_add_square_fill": "add-square-fill",
+        "ic_allergen_shield_fill": "allergen-shield-fill",
+        "ic_checkbox": "checkbox",
+        "ic_checkbox_checked_fill": "checkbox-checked-fill",
+        "ic_clock_check_fill": "clock-check-fill",
         "ic_arrow_back": "arrow-back-fill",
         "ic_ban": "ban-fill",
         "ic_check_circle_fill": "check-circle-fill",
@@ -79,6 +83,7 @@ def main():
         "ic_tab_products": "carrot-fill",
         "ic_tab_profile": "user-fill",
         "ic_trash": "trash-fill",
+        "ic_menu": "menu",
         "ic_warning_fill": "warning-fill",
     }
     icon_sources = {name: android / "icons" / f"{svg}.svg" for name, svg in ui_icons.items()}

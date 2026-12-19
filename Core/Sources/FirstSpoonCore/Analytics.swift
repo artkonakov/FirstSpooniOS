@@ -114,7 +114,7 @@ public enum AnalyticsEvent: Hashable, Sendable {
     // Сеть
     case networkBlockedShown
     // Плюс (на iOS пейвола пока нет — события объявлены для единого каталога с Android)
-    case paywallOpened
+    case paywallOpened(source: String)
     case purchaseStarted(product: String)
     case purchaseCompleted(product: String)
     case purchaseFailed(product: String)
@@ -357,7 +357,7 @@ public enum AnalyticsEvent: Hashable, Sendable {
         case .readinessOpened(let source): return ["source": .string(source)]
         case .readinessStep(let position): return ["position": .int(position)]
         case .readinessAction(let action): return ["action": .string(action)]
-        case .paywallClosed(let source): return ["source": .string(source)]
+        case .paywallOpened(let source), .paywallClosed(let source): return ["source": .string(source)]
         case .premiumFeatureUsed(let feature, let access): return ["feature": .string(feature), "access": .string(access)]
         case .premiumFeatureLocked(let feature): return ["feature": .string(feature)]
         case .entryFormOpened(let source): return ["source": .string(source)]

@@ -87,7 +87,8 @@ struct RootView: View {
                 NetworkBlockedView().transition(.opacity).zIndex(1)
             }
         }
-        .sheet(isPresented: Bindable(app.plus).presented) {
+        .sheet(isPresented: Binding(get: { app.assistant == nil && app.plus.presented },
+                                    set: { app.plus.presented = $0 })) {
             if app.plus.visible { PlusSheet() }
         }
 

@@ -1,19 +1,6 @@
 import SwiftUI
 import FirstSpoonCore
 
-struct AssistantQuota: Decodable {
-    let tier: String
-    let remainingTokens: Int
-    let resetAt: String?
-    var resetDate: Date? {
-        guard let resetAt else { return nil }
-        let format = ISO8601DateFormatter()
-        if let date = format.date(from: resetAt) { return date }
-        format.formatOptions.insert(.withFractionalSeconds)
-        return format.date(from: resetAt)
-    }
-}
-
 extension AssistantReply {
     var followUps: [String] {
         guard kind == "answer" || kind == "medical" else { return [] }
@@ -58,6 +45,8 @@ struct AssistantRecommendationView: View {
     let child: String
     let owner: String
     let latest: Bool
+    let waiting: Bool
+    let blocked: Bool
     let refresh: () -> Void
 
     var body: some View {
@@ -73,9 +62,9 @@ struct AssistantRecommendationView: View {
             switch snapshot.current {
             case .tryNew, .continueSeries:
                 if trial.matches(app) {
-                    AppButton(L.s("product_record_try")) { nav.open(.assistantTrial(trial)) }
-                } else {
-                    Button(L.s("assistant_refresh_recommendation"), action: refresh)
+                    AppButton(L.s("product_record_try"), enabled: !waiting) { nav.open(.assistantTrial(trial)) }
+                } else if !blocked && app.recommendations.result != nil {
+                    Button(L.s("assistant_refresh_recommendation"), action: refresh).disabled(waiting)
                 }
             default: EmptyView()
             }

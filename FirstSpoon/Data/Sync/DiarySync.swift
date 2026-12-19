@@ -62,16 +62,18 @@ final class DiarySync {
     @ObservationIgnored private let db: AppDatabase
     @ObservationIgnored private let api: ApiClient
     @ObservationIgnored private let tokens: TokenStore
+    @ObservationIgnored private let plus: PlusStore
     @ObservationIgnored private let restored: () -> Void
     @ObservationIgnored private let changed: () -> Void
     @ObservationIgnored private var scheduled: Task<Void, Never>?
     @ObservationIgnored private let reachability = NWPathMonitor()
     static let backgroundIdentifier = (Bundle.main.bundleIdentifier ?? "app.littlebite") + ".diary-sync"
 
-    init(db: AppDatabase, api: ApiClient, tokens: TokenStore, restored: @escaping () -> Void, changed: @escaping () -> Void) {
+    init(db: AppDatabase, api: ApiClient, tokens: TokenStore, plus: PlusStore, restored: @escaping () -> Void, changed: @escaping () -> Void) {
         self.db = db
         self.api = api
         self.tokens = tokens
+        self.plus = plus
         self.restored = restored
         self.changed = changed
         reachability.pathUpdateHandler = { [weak self] path in
@@ -160,7 +162,10 @@ final class DiarySync {
                 enabled = reply.enabled
                 local = SyncLocal(epoch: reply.epoch)
                 try write { try Self.writeLocal($0, owner: owner, value: local) }
-                if reply.enabled && local.epoch != nil { Analytics.track(.diarySyncEnabled) }
+                if reply.enabled && local.epoch != nil {
+                    Analytics.track(.diarySyncEnabled)
+                    plus.trackUse("sync")
+                }
             }
             publish(local)
             guard let epoch = local.epoch, enabled else { return }

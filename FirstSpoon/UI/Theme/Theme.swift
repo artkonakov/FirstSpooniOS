@@ -23,6 +23,13 @@ extension UIColor {
 
 /// Палитра приложения. В экранах — только отсюда, `Color(...)` с литералами в экранах не писать.
 enum AppColors {
+    static let assistantBorder = Gradient(colors: [0x9372FF, 0xE88DE3, 0x8172FF, 0x53CFEA].map { Color(UIColor(hex: $0)) })
+    static let assistantHighlight = Gradient(stops: [
+        .init(color: Color(UIColor(hex: 0xFAFFFF)), location: 0),
+        .init(color: Color(UIColor(hex: 0x72E5FF)), location: 0.35),
+        .init(color: Color(UIColor(hex: 0x7651FF)), location: 0.72),
+        .init(color: Color(UIColor(hex: 0x7651FF)).opacity(0), location: 1)
+    ])
     static let primary = Color(light: 0x5B3FD1, dark: 0xB7A6FF)
     static let onPrimary = Color(light: 0xFFFFFF, dark: 0x241466)
     static let background = Color(light: 0xF7F4EF, dark: 0x141217)
@@ -34,6 +41,7 @@ enum AppColors {
     static let surfaceSoft = Color(light: 0xF0ECE6, dark: 0x2E2A33)
     static let line = Color(light: 0xE7E1D9, dark: 0x3A3540)
     static let primarySoft = Color(light: 0xECE7FF, dark: 0x332A5C)
+    static let onPrimarySoft = Color(light: 0x5B3FD1, dark: 0xDCD3FF)
     static let good = Color(light: 0x2F8F5B, dark: 0x7FD3A1)
     static let goodSoft = Color(light: 0xE3F4E8, dark: 0x1F3A2A)
     static let progress = Color(light: 0xC2621B, dark: 0xF2A66B)

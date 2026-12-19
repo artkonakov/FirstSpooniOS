@@ -202,20 +202,24 @@ struct PhotoViewer: View {
     }
 }
 
-/// Маленькая миниатюра первого фото пробы (+ число, если их несколько) — в дневнике и на странице продукта.
-struct EntryPhotoBadge: View {
-    let store: PhotoStore
+/// Подпись и кнопка просмотра фотографий в списке записей.
+struct EntryMetadata: View {
+    @Environment(AppContainer.self) private var app
+    let text: String
     let photos: [String]
+    @State private var viewing = false
+
     var body: some View {
-        if let first = photos.first {
-            HStack(spacing: 4) {
-                Group {
-                    if let image = store.image(first) { Image(uiImage: image).resizable().scaledToFill() } else { AppColors.surfaceSoft }
-                }
-                .frame(width: 30, height: 30)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                if photos.count > 1 {
-                    Text("📷 \(photos.count)").font(AppFont.labelSmall).foregroundStyle(AppColors.inkMuted)
+        FlowLayout(spacing: 8, rowSpacing: 4) {
+            if !text.isEmpty { Text(text).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted) }
+            if !photos.isEmpty {
+                Button { viewing = true } label: {
+                    Badge(text: String(photos.count), color: AppColors.inkMuted,
+                          background: AppColors.surfaceSoft, icon: "ic_image_fill")
+                }.buttonStyle(.plain)
+                .accessibilityLabel(L.plural("diary_photo_count", photos.count, photos.count))
+                .sheet(isPresented: $viewing) {
+                    PhotoViewer(store: app.photos, photos: photos, start: 0) { viewing = false }
                 }
             }
         }

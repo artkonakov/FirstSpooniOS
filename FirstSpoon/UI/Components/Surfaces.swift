@@ -134,16 +134,20 @@ struct EmptyState: View {
     }
 }
 
-/// Прогресс шагов онбординга: сегменты, пройденные — фиолетовые.
+/// Непрерывный прогресс с учётом текущего шага.
 struct StepIndicator: View {
     let current: Int
     let total: Int
     var body: some View {
-        HStack(spacing: 6) {
-            ForEach(0..<total, id: \.self) { i in
-                Capsule().fill(i <= current ? AppColors.primary : AppColors.surfaceSoft).frame(height: 6)
-            }
+        let fraction = min(1, max(0, Double(current + 1) / Double(max(1, total))))
+        GeometryReader { proxy in
+            Capsule().fill(AppColors.surfaceSoft)
+                .overlay(alignment: .leading) {
+                    Capsule().fill(AppColors.primary).frame(width: proxy.size.width * fraction)
+                }
         }
+        .frame(height: 6)
+        .accessibilityRepresentation { ProgressView(value: fraction) }
     }
 }
 
@@ -194,7 +198,7 @@ struct FlowLayout: Layout {
             var x = bounds.minX
             for i in row.items {
                 let size = measure(subviews[i], width: bounds.width)
-                subviews[i].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                subviews[i].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
             y += row.height + (rowSpacing ?? spacing)

@@ -52,6 +52,23 @@
         }
       }
     },
+    "allergen_badge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allergen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аллерген"
+          }
+        }
+      }
+    },
     "amount_half_tsp": {
       "extractionState": "manual",
       "localizations": {
@@ -2399,6 +2416,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Записанные пробы появятся здесь"
+          }
+        }
+      }
+    },
+    "diary_photo_count#few": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$d фото"
+          }
+        }
+      }
+    },
+    "diary_photo_count#many": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$d фото"
+          }
+        }
+      }
+    },
+    "diary_photo_count#one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$d photo"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$d фото"
+          }
+        }
+      }
+    },
+    "diary_photo_count#other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$d photos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$d фото"
           }
         }
       }

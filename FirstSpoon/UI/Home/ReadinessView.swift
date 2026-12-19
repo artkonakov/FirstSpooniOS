@@ -58,12 +58,7 @@ private struct ReadinessForm: View {
                         QuestionHeader(title: index == 0 ? L.s(prefix) : L.s(prefix, child.name), hint: L.s(prefix + "_hint"))
                         ForEach(["yes","no","not_sure"], id: \.self) { code in
                             let label = L.s(prefix + "_" + (code == "not_sure" ? "unknown" : code))
-                            Button { answers[key] = code } label: {
-                                HStack {
-                                    Text(label).font(AppFont.bodyLarge).foregroundStyle(AppColors.ink).multilineTextAlignment(.leading)
-                                }.frame(maxWidth: .infinity, minHeight: 32).padding().background(answers[key] == code ? AppColors.primarySoft : AppColors.surface, in: RoundedRectangle(cornerRadius: 18))
-                            }
-                            .accessibilityAddTraits(answers[key] == code ? .isSelected : [])
+                            ChoiceRow(label: label, selected: answers[key] == code) { answers[key] = code }
                         }
                         if error { Text(L.s("rc_error")).foregroundStyle(AppColors.alert) }
                     }

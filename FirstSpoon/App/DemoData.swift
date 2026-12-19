@@ -26,6 +26,17 @@ enum DemoData {
                 return
             }
 
+            if DemoScreen.current == "catalog-statuses" {
+                try diary.setMark("cauliflower", .allergy)
+                try diary.setMark("zucchini", .known)
+                try diary.setLiked("zucchini", true)
+                try diary.addEntry(productId: "zucchini", date: today.minusDays(2), reaction: .unsure)
+                try diary.addEntry(productId: "broccoli", date: today.minusDays(1), reaction: .good)
+                app.onboarding.set(true)
+                app.reminderSettings.permissionAsked = true
+                return
+            }
+
             // Введены сериями по 3 пробы.
             let series = ["zucchini", "broccoli", "cauliflower", "pumpkin", "apple", "pear", "buckwheat-groats", "rice"]
             let amounts: [Amount] = [.halfTsp, .tsp, .twoTsp]

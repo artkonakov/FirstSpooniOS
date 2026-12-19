@@ -23,7 +23,7 @@ for prefix in ['feeding_guide','onboarding','readiness']:
     for f in (res/'drawable-nodpi').glob(prefix+'_*.webp'):
         shutil.copyfile(f,APP/f.name)
 def strings(folder):
-    return read_strings(res/folder/'readiness.xml') | {k:v for k,v in read_strings(res/folder/'strings.xml').items() if k.startswith(('home_today_series','home_menu_', 'stats_', 'diary_choose_product','rec_reason_done','rec_done_tomorrow','handoff_', 'assistant_', 'onb_birth_', 'onb_eczema_', 'guides_','onb_goal','onb_solids','notif_','rec_refused','paywall_','answer_yes','catalog_reaction','reaction_','entry_amount','entry_reaction','welcome_intro','welcome_app_name','amount_','status_reaction')) and 'RuStore' not in v}
+    return read_strings(res/folder/'readiness.xml') | {k:v for k,v in read_strings(res/folder/'strings.xml').items() if k.startswith(('allergen_badge','diary_photo_count#','home_today_series','home_menu_', 'stats_', 'diary_choose_product','rec_reason_done','rec_done_tomorrow','handoff_', 'assistant_', 'onb_birth_', 'onb_eczema_', 'guides_','onb_goal','onb_solids','notif_','rec_refused','paywall_','answer_yes','catalog_reaction','reaction_','entry_amount','entry_reaction','welcome_intro','welcome_app_name','amount_','status_reaction')) and 'RuStore' not in v}
 write_xcstrings(APP/'Localizable.xcstrings',strings('values'),strings('values-en'),merge=True)
 # Keep line breaks consistent with the shared copy rules.
 import runpy

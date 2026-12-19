@@ -110,23 +110,13 @@ struct RecipeMealView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text(model.record.snapshot.title.value()).font(AppFont.headlineMedium)
                 FieldLabel(L.s("recipe_meal_eaten"))
-                AppCard(spacing: 4) {
+                VStack(spacing: 10) {
                     ForEach(model.record.snapshot.ingredients.indices, id: \.self) { index in
                         let ingredient = model.record.snapshot.ingredients[index]
-                        Button {
+                        ChoiceRow(label: app.catalog.catalog.productsById[ingredient.productId]?.name ?? ingredient.name,
+                                  selected: ingredient.eaten, multiple: true) {
                             model.record.snapshot.ingredients[index].eaten.toggle()
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: ingredient.eaten ? "checkmark.square.fill" : "square")
-                                    .foregroundStyle(ingredient.eaten ? AppColors.primary : AppColors.inkMuted)
-                                Text(app.catalog.catalog.productsById[ingredient.productId]?.name ?? ingredient.name)
-                                    .foregroundStyle(AppColors.ink)
-                                Spacer()
-                            }
-                            .font(AppFont.bodyLarge).frame(minHeight: 44).contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(ingredient.eaten ? .isSelected : [])
                     }
                 }
                 FieldLabel(L.s("recipe_meal_reaction"))
@@ -166,7 +156,6 @@ struct RecipeMealView: View {
 }
 
 struct RecipeMealCard: View {
-    @Environment(AppContainer.self) private var app
     let meal: RecipeMeal
     let onTap: () -> Void
 
@@ -175,18 +164,13 @@ struct RecipeMealCard: View {
             .compactMap { $0 }.joined(separator: " · ")
         AppCard(padding: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16), onTap: onTap) {
             HStack(spacing: 12) {
-                RecipeCover(recipeId: meal.recipeId, height: 56).frame(width: 56)
+                RecipeCover(recipeId: meal.recipeId, height: 52, radius: 16).frame(width: 52)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(meal.snapshot.title.value()).font(AppFont.titleMedium).foregroundStyle(AppColors.ink)
-                    if !metadata.isEmpty {
-                        Text(metadata).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
-                    }
+                    EntryMetadata(text: metadata, photos: meal.photos)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(spacing: 4) {
-                    if meal.reaction != .unknown && meal.amount != .refused { ReactionArt(value: meal.reaction) }
-                    EntryPhotoBadge(store: app.photos, photos: meal.photos)
-                }
+                if meal.amount != .refused { ReactionArt(value: meal.reaction) }
                 Chevron()
             }
         }

@@ -6,6 +6,7 @@ struct AssistantConversation: Identifiable, Hashable {
     let productId: String?
     let productName: String?
     let title: String
+    var updatedAt = Date()
 }
 
 struct AssistantTurn: Identifiable {
@@ -32,7 +33,8 @@ struct AssistantChatStore {
                 SELECT * FROM assistant_chats WHERE child_id = ? AND owner_id = ?
                 ORDER BY updated_at DESC, rowid DESC
                 """, arguments: [child, owner]).map { row in
-                AssistantConversation(id: row["id"], productId: row["product_id"], productName: row["product_name"], title: row["title"])
+                AssistantConversation(id: row["id"], productId: row["product_id"], productName: row["product_name"], title: row["title"],
+                                      updatedAt: Date(timeIntervalSince1970: Double(row["updated_at"] as Int64) / 1000))
             }
         }
     }
@@ -91,6 +93,16 @@ struct AssistantChatStore {
                     """, arguments: [receivedAt, turn.id])
             }
             return changed
+        }
+    }
+
+    func discardRejected(_ turn: AssistantTurn) throws -> Bool {
+        try database.dbQueue.write { db in
+            try db.execute(sql: """
+                DELETE FROM assistant_turns WHERE id = ? AND request_id = ? AND reply IS NULL AND stopped = 0
+                  AND chat_id IN (SELECT id FROM assistant_chats WHERE child_id = ? AND owner_id = ?)
+                """, arguments: [turn.id, turn.requestId, child, owner])
+            return db.changesCount == 1
         }
     }
 

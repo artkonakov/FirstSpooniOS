@@ -9,6 +9,7 @@ enum RootGraph { case auth, onboarding, main }
 final class AppContainer {
     @ObservationIgnored let tokens: TokenStore
     let session: SessionManager
+    var assistant: AssistantPresentation?
     var handoff: FeedingHandoff?
     var returnHome = UUID()
     let plus = PlusStore()
@@ -54,7 +55,7 @@ final class AppContainer {
                                       accountStarted: { [unowned self] in self.accountStarted })
 
         if PilotFeatures.enabled {
-            diarySync = DiarySync(db: self.db, api: api, tokens: tokens, restored: { [weak self] in
+            diarySync = DiarySync(db: self.db, api: api, tokens: tokens, plus: plus, restored: { [weak self] in
                 self?.onboarding.set(true)
             }, changed: { [weak self] in
                 self?.catalog.reload()
@@ -68,6 +69,7 @@ final class AppContainer {
             self?.plus.apply(profile)
         }
         auth.onUserDataCleared = { [unowned self] in
+            assistant = nil
             plus.apply(nil)
             catalog.reload()
             diary.reload()

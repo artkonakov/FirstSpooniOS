@@ -304,13 +304,18 @@ struct OnboardingStepView: View {
         }
         .appScreen()
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden()
         .toolbar {
             // «Назад» с первого шага — на приветствие: только гость при первом знакомстве (`canReturnToWelcome`).
-            if isFirst && app.canReturnToWelcome {
+            if !isFirst || app.canReturnToWelcome {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { app.auth.returnToWelcome() } label: {
-                        HStack(spacing: 4) { Image("ic_chevron_left").fontWeight(.semibold); Text(L.s("back")) }
+                    Button {
+                        if isFirst { app.auth.returnToWelcome() }
+                        else if path.last == step { path.removeLast() }
+                    } label: {
+                        Image("ic_chevron_left").resizable().scaledToFit().frame(width: 24, height: 24)
                     }
+                    .accessibilityLabel(L.s("back"))
                 }
             }
             if step.skippable && !model.hasAnswer(step) {
@@ -341,29 +346,21 @@ struct OnboardingStepView: View {
                 let code = OnboardingViewModel.goals[i]
                 let key = OnboardingViewModel.goalKeys[i]
                 let selected = model.selectedGoals.contains(code)
-                Button {
+                let subtitle = key == "nutrition" && !model.name.isEmpty && UiLocale.language == .ru
+                    ? L.s("onb_goal_nutrition_subtitle_named",
+                          childName(model.name, sex: model.sex, case: .genitive, fallback: "default_child_name"))
+                    : L.s("onb_goal_" + key + "_subtitle")
+                ChoiceRow(label: L.s("onb_goal_" + key), selected: selected,
+                          illustration: key == "nutrition" ? .product("broccoli") : .shared("onboarding_" + key),
+                          subtitle: subtitle, multiple: true) {
                     if selected { model.selectedGoals.remove(code) } else { model.selectedGoals.insert(code) }
                     Analytics.track(.onboardingOptionChanged(option: .goal(code), selected: !selected))
                     model.saveDraft(step)
-                } label: {
-                    HStack {
-                        if key == "nutrition" { ProductThumb(productId: "broccoli", name: "", size: 48) }
-                        else {
-                            SharedArt(name: "onboarding_" + key).frame(width: 42, height: 42).padding(3)
-                                .background(AppColors.surfaceSoft, in: RoundedRectangle(cornerRadius: 16))
-                        }
-                        VStack(alignment: .leading) {
-                            Text(L.s("onb_goal_" + key)).font(AppFont.titleSmall).foregroundStyle(AppColors.ink)
-                            Text(key == "nutrition" && !model.name.isEmpty && UiLocale.language == .ru ? L.s("onb_goal_nutrition_subtitle_named", childName(model.name, sex: model.sex, case: .genitive, fallback: "default_child_name")) : L.s("onb_goal_" + key + "_subtitle")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
-                        }
-                        Spacer()
-                        Image(systemName: selected ? "checkmark.square.fill" : "square").foregroundStyle(selected ? AppColors.primary : AppColors.inkMuted)
-                    }.multilineTextAlignment(.leading).padding(14).background(selected ? AppColors.primarySoft : AppColors.surface, in: RoundedRectangle(cornerRadius: 22))
                 }
             }
         case .solids:
             ForEach([true, false], id: \.self) { answer in
-                AppButton(L.s(answer ? "answer_yes" : "onb_solids_not_yet"), kind: model.solids == answer ? .primary : .ghost) {
+                ChoiceRow(label: L.s(answer ? "answer_yes" : "onb_solids_not_yet"), selected: model.solids == answer) {
                     model.solids = answer
                     Analytics.track(.onboardingOptionChanged(option: .solids(answer), selected: true))
                     model.saveDraft(step)
@@ -377,15 +374,12 @@ struct OnboardingStepView: View {
         case .sex:
             HStack(spacing: 12) {
                 ForEach(Sex.allCases, id: \.self) { sex in
-                    Button { model.setSex(sex) } label: {
-                        VStack {
-                            SharedArt(name: sex == .male ? "onboarding_boy" : "onboarding_girl").frame(height: 76)
-                            Text(Labels.label(sex)).foregroundStyle(AppColors.ink)
-                        }.frame(maxWidth: .infinity).padding(.vertical, 22)
-                            .background(model.sex == sex ? AppColors.primarySoft : AppColors.surface, in: RoundedRectangle(cornerRadius: 24))
+                    ChoiceTile(label: Labels.label(sex), selected: model.sex == sex,
+                               portrait: sex == .male ? "onboarding_boy" : "onboarding_girl", minHeight: 150) {
+                        model.setSex(sex)
                     }
                 }
-            }
+            }.fixedSize(horizontal: false, vertical: true)
         case .birthDate:
             BirthDatePicker(value: $model.birthDate, name: model.name)
         case .knownFoods:
@@ -418,37 +412,15 @@ struct QuestionInput: View {
     var body: some View {
         switch question.kind {
         case .single:
-            BigTiles(options: question.options, selected: profile.single(question),
-                     label: { Labels.option($0).0 }, emoji: { Labels.option($0).1 }, onSelect: onSingle)
+            VStack(spacing: 12) {
+                ForEach(question.options, id: \.self) { code in
+                    ChoiceRow(label: Labels.option(code).0, selected: profile.single(question) == code) { onSingle(code) }
+                }
+            }
         case .multi:
             FlowLayout(spacing: 8) {
                 ForEach(Labels.multiOptions(question, allergens: allergens), id: \.0) { code, label in
                     MultiChoiceChip(label: label, selected: profile.multi(question).contains(code)) { onMulti(code) }
-                }
-            }
-        }
-    }
-}
-
-/// Два варианта — крупные плитки в ряд; больше — строки на всю ширину.
-struct BigTiles<T: Hashable>: View {
-    let options: [T]
-    let selected: T?
-    let label: (T) -> String
-    let emoji: (T) -> String
-    let onSelect: (T) -> Void
-
-    var body: some View {
-        if options.count <= 2 {
-            HStack(spacing: 12) {
-                ForEach(options, id: \.self) { o in
-                    ChoiceTile(label: label(o), selected: selected == o, emoji: emoji(o)) { onSelect(o) }.frame(height: 150)
-                }
-            }
-        } else {
-            VStack(spacing: 12) {
-                ForEach(options, id: \.self) { o in
-                    ChoiceRow(label: label(o), selected: selected == o, emoji: emoji(o)) { onSelect(o) }
                 }
             }
         }

@@ -98,6 +98,14 @@ public struct Entitlement: Hashable, Sendable {
 
     /// С устройства — только наши тарифы (`Plus.all`); с сервера — все.
     public var subscriptions: [StoreSubscription] { device.filter { Plus.all.contains($0.productId) } + server }
+    /// Порядок при нескольких активных правах совпадает с Android PlusAnalytics.
+    public func analyticsAccess(at date: Date) -> String? {
+        let active = subscriptions.filter { $0.isActive(date) }
+        if active.contains(where: { $0.inTrial }) { return "trial" }
+        if active.contains(where: { $0.source != "admin_test" }) { return "subscription" }
+        return active.isEmpty ? nil : "test"
+    }
+
     public var hasSubscription: Bool { !subscriptions.isEmpty }
     public func isActive(_ now: Date) -> Bool { subscriptions.contains { $0.isActive(now) } }
 

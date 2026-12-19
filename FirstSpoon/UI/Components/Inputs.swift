@@ -64,6 +64,7 @@ struct ChoiceTile: View {
     let selected: Bool
     var emoji: String?
     var illustration: String?
+    var portrait: String?
     var icon: String?
     var iconColor: Color = AppColors.ink
     var minHeight: CGFloat = 64
@@ -76,6 +77,7 @@ struct ChoiceTile: View {
             let layout = horizontal ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
             layout {
                 if let icon { Image(icon).resizable().scaledToFit().frame(width: 32, height: 32).foregroundStyle(iconColor).accessibilityHidden(true) }
+                else if let portrait { SharedArt(name: portrait).frame(width: 64, height: 64) }
                 else if let illustration { Image(illustration).resizable().scaledToFit().frame(width: horizontal ? 30 : 36, height: horizontal ? 30 : 36) }
                 else if let emoji { Text(emoji).font(.system(size: 34)) }
                 Text(label).font(AppFont.labelLarge).foregroundStyle(AppColors.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
@@ -93,40 +95,77 @@ struct ChoiceTile: View {
     }
 }
 
-/// Вариант ответа на всю ширину: эмодзи слева, подпись. Для вопросов с 3+ ответами.
+struct CheckboxMark: View {
+    let selected: Bool
+
+    var body: some View {
+        Image(selected ? "ic_checkbox_checked_fill" : "ic_checkbox")
+            .resizable().scaledToFit().frame(width: 24, height: 24)
+            .foregroundStyle(selected ? AppColors.primary : AppColors.inkMuted)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Строки с одним или несколькими ответами используют ту же обводку, что и выбор ребёнка.
 struct ChoiceRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let label: String
     let selected: Bool
     var emoji: String?
     var icon: String?
     var iconColor: Color = AppColors.ink
+    enum Artwork { case shared(String), product(String) }
+    var illustration: Artwork?
+    var subtitle: String?
+    var multiple = false
     let action: () -> Void
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
-        Button(action: action) {
-            HStack(spacing: 16) {
-                if let icon { Image(icon).resizable().scaledToFit().frame(width: 32, height: 32).foregroundStyle(iconColor).accessibilityHidden(true) }
-                if let emoji { Text(emoji).font(.system(size: 32)) }
-                Text(label).font(AppFont.titleMedium).foregroundStyle(AppColors.ink).multilineTextAlignment(.leading)
-                Spacer()
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(selected ? AppColors.primary : AppColors.inkMuted).accessibilityHidden(true)
+        let compact = typeSize >= .xxLarge
+        let inset: CGFloat = compact ? 12 : 16
+        AppCard(padding: EdgeInsets(top: 16, leading: inset, bottom: 16, trailing: inset),
+                spacing: 4, selected: selected, onTap: action) {
+            if emoji == nil && icon == nil && illustration == nil && !multiple && subtitle == nil {
+                Text(label).font(AppFont.titleMedium).foregroundStyle(AppColors.ink)
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 44)
+            } else {
+                HStack(spacing: compact ? 8 : 16) {
+                    if let illustration {
+                        switch illustration {
+                        case .product(let id):
+                            ProductThumb(productId: id, name: "", size: 48)
+                        case .shared(let name):
+                            SharedArt(name: name).frame(width: 48, height: 48)
+                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        }
+                    }
+                    if let icon {
+                        Image(icon).resizable().scaledToFit().frame(width: 32, height: 32)
+                            .foregroundStyle(iconColor).accessibilityHidden(true)
+                    }
+                    if let emoji { Text(emoji).font(.system(size: 32)).accessibilityHidden(true) }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(label).font(AppFont.titleMedium).foregroundStyle(AppColors.ink)
+                        if !compact { hint }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    if multiple { CheckboxMark(selected: selected) }
+                    else {
+                        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(selected ? AppColors.primary : AppColors.inkMuted).accessibilityHidden(true)
+                    }
+                }.frame(minHeight: 44)
+                if compact { hint }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 14)
-            .frame(minHeight: 76)
-            .background(selected ? AppColors.primarySoft : AppColors.surface, in: shape)
-            .overlay(shape.strokeBorder(selected ? AppColors.primary : .clear, lineWidth: 2))
-            .softShadow(radius: selected ? 0 : 6)
-            .contentShape(shape)
         }
-        .buttonStyle(PressableStyle())
+        .multilineTextAlignment(.leading)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    @ViewBuilder private var hint: some View {
+        if let subtitle { Text(subtitle).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted) }
     }
 }
 
-/// Сегментированный переключатель на серо-бежевой подложке; выбранный сегмент — белый.
 struct SegmentedControl<T: Hashable>: View {
     let options: [T]
     let selected: T?
@@ -182,14 +221,12 @@ struct MultiChoiceChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                Image(systemName: selected ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(selected ? AppColors.primary : AppColors.inkMuted)
-                    .accessibilityHidden(true)
+                CheckboxMark(selected: selected)
                 Text(label).font(AppFont.labelLarge).foregroundStyle(AppColors.ink)
             }
             .padding(.horizontal, 14).frame(minHeight: 48)
             .background(selected ? AppColors.primarySoft : AppColors.surface, in: Capsule())
-            .overlay(Capsule().strokeBorder(selected ? AppColors.primary : AppColors.line))
+            .overlay(Capsule().strokeBorder(selected ? AppColors.primary : AppColors.line, lineWidth: 1.5))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

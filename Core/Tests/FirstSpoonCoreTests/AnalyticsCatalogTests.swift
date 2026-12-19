@@ -40,7 +40,7 @@ final class AnalyticsCatalogTests: XCTestCase {
             .onboardingStep(step: "name"), .onboardingBackToWelcome, .onboardingCompleted(readiness: .ready, knownFoods: 0), .readyMarked, .childAdded, .entryAdded(food: .custom), .productMarked(mark: .known), .customProductAdded,
             .feedingHandoff(action: "preview_opened"), .recommendationRecord, .recommendationOther, .statsOpened,
             .diaryExported(photos: "none"), .entryPhotoAdded, .childPhotoSet, .customProductPhotoSet, .networkBlockedShown,
-            .paywallOpened, .purchaseStarted(product: "p"), .purchaseCompleted(product: "p"), .purchaseFailed(product: "p"), .restoreTapped,
+            .paywallOpened(source: "profile"), .purchaseStarted(product: "p"), .purchaseCompleted(product: "p"), .purchaseFailed(product: "p"), .restoreTapped,
             .completedRegistration,
             .onboardingOptionSaved(option: .sex(.male)),
             .recipeMealSaved(editing: false, ingredients: 1, meal: nil, amount: nil),
@@ -100,6 +100,16 @@ final class AnalyticsCatalogTests: XCTestCase {
         ]
         XCTAssertEqual((AnalyticsEvent.allNames + androidOnlyEvents).sorted(), names.sorted(),
                        "общий каталог или список событий только для Android изменился")
+    }
+
+    func testPaywallAndChatAttribution() {
+        for source in ["home", "profile", "pdf", "article", "assistant"] {
+            XCTAssertEqual(AnalyticsEvent.paywallOpened(source: source).params, ["source": .string(source)])
+            XCTAssertEqual(AnalyticsEvent.paywallClosed(source: source).params, ["source": .string(source)])
+        }
+        XCTAssertEqual(AnalyticsEvent.assistantOpened(source: .home).params, ["source": .string("tabs")])
+        XCTAssertEqual(AnalyticsEvent.premiumFeatureUsed(feature: "assistant", access: "trial").params,
+                       ["feature": .string("assistant"), "access": .string("trial")])
     }
 
     func testTrackReachesTrackersWithParams() {

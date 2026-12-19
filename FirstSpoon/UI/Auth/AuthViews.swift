@@ -102,8 +102,14 @@ struct AuthEmailView: View {
     var body: some View {
         ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    Text(L.s(model.mode == .login ? "auth_subtitle" : fromChat ? "assistant_email_subtitle" : "link_subtitle"))
-                        .font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
+                    VStack(alignment: .leading, spacing: 6) {
+                        if fromChat && model.mode != .login {
+                            Text(L.s("assistant_email_title")).font(AppFont.headlineSmall)
+                                .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                        }
+                        Text(L.s(model.mode == .login ? "auth_subtitle" : fromChat ? "assistant_email_subtitle" : "link_subtitle"))
+                            .font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
+                    }
                     AppTextField(text: $model.email, placeholder: L.s("auth_email"), error: model.error,
                                  keyboard: .emailAddress, contentType: .emailAddress, capitalization: .never,
                                  onSubmit: submit)
@@ -119,7 +125,7 @@ struct AuthEmailView: View {
                 .padding(.horizontal, screenPadding).padding(.vertical, 12)
         }
         .appScreen()
-        .navigationTitle(L.s(model.mode == .login ? "auth_title" : fromChat ? "assistant_email_title" : "link_title"))
+        .navigationTitle(L.s(model.mode == .login ? "auth_title" : fromChat ? "assistant_chat_title" : "link_title"))
     }
 
     private func submit() {

@@ -8,11 +8,15 @@ final class PlusStore {
     private var expiry: Task<Void, Never>?
     var presented = false
     private(set) var source = "profile"
-    private(set) var accessKind = "subscription"
+    func trackUse(_ feature: String) {
+        guard visible, let kind = access.analyticsAccess(at: Date()) else { return }
+        Analytics.track(.premiumFeatureUsed(feature: feature, access: kind))
+    }
+    private var hasTest = false
     func show(_ origin: String) {
         guard visible && !entitled else { return }
         source = origin
-        if origin != "home" && origin != "profile" { Analytics.track(.premiumFeatureLocked(feature: origin)) }
+        if origin != "home" && origin != "profile" && origin != "assistant" { Analytics.track(.premiumFeatureLocked(feature: origin)) }
         presented = true
     }
     var visible: Bool { PaidAccess.allowed() }
@@ -20,10 +24,10 @@ final class PlusStore {
 
     func apply(_ profile: UserMeResponse?, restored: Bool = false) {
         expiry?.cancel()
-        let wasTest = accessKind == "test"
+        let wasTest = hasTest
         access = profile?.access ?? Entitlement()
         let test = access.server.contains { $0.source == "admin_test" && $0.isActive(Date()) }
-        accessKind = test ? "test" : profile?.subscription?.inTrial == true ? "trial" : "subscription"
+        hasTest = test
         if visible && !restored && test && !wasTest { Analytics.track(.testPlusStarted) }
         if visible && !test && wasTest && profile != nil { Analytics.track(.testPlusExpired) }
         now = Date()
@@ -45,6 +49,7 @@ struct PlusSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var login: AuthViewModel?
     @State private var code: AuthViewModel?
+    @State private var tracked = false
     @State private var checking = false
     @State private var message = ""
 
@@ -89,7 +94,14 @@ struct PlusSheet: View {
         }
         .presentationDetents([.fraction(0.65), .large])
         .presentationDragIndicator(.visible)
-        .onAppear { Analytics.track(.paywallOpened) }
-        .onDisappear { if !app.plus.entitled { Analytics.track(.paywallClosed(source: app.plus.source)) } }
+        .onAppear {
+            if !tracked {
+                Analytics.track(.paywallOpened(source: app.plus.source))
+                tracked = true
+            }
+        }
+        .onDisappear {
+            if tracked && !app.plus.entitled { Analytics.track(.paywallClosed(source: app.plus.source)) }
+        }
     }
 }

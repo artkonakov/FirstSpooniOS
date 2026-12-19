@@ -2,38 +2,74 @@ import SwiftUI
 import UIKit
 import FirstSpoonCore
 
+struct AssistantPresentation: Identifiable {
+    let id = UUID()
+    let source: AnalyticsEvent.AssistantEntry
+    var productId: String?
+}
+
 struct AssistantView: View {
     @Environment(AppContainer.self) private var app
-    @Environment(Navigator.self) private var nav
-    let productId: String?
+    let entry: AssistantPresentation
+    @State private var nav = Navigator()
     @AppStorage("assistant_acknowledged_owner") private var accepted = ""
+    @State private var verifyEmail = false
+    @State private var tracked = false
 
     private var needsEmail: Bool {
-        if case .loggedIn(.some) = app.session.state { return false }
-        return !app.plus.entitled
+        #if DEBUG
+        if ApiClient.offline && UserDefaults.standard.bool(forKey: "demo_chat") { return false }
+        #endif
+        if case .loggedIn(let email) = app.session.state, email?.isEmpty == false { return verifyEmail }
+        return true
     }
 
     var body: some View {
-        if AssistantPilot.enabled, let child = app.diary.activeChild {
-            let scope = app.tokens.userId ?? "local"
-            if accepted != scope {
-                ScrollView {
-                    VStack(spacing: 20) {
-                        Image(systemName: "lock.shield").font(.largeTitle).foregroundStyle(AppColors.primary)
-                        Text(L.s("assistant_privacy_title")).font(AppFont.titleLarge)
-                        Text(L.s("assistant_privacy_notice")).font(AppFont.bodyLarge)
-                        AppButton(L.s("auth_continue")) { accepted = scope }
-                        Button(L.s("cancel")) { nav.back() }
-                    }.padding(screenPadding)
-                }.appScreen()
+        Group {
+            if !AssistantPilot.enabled || app.diary.activeChild == nil {
+                Color.clear.onAppear { app.assistant = nil }
             } else if needsEmail {
-                LinkEmailFlow(fromChat: true)
-            } else {
-                AssistantChatView(child: child, store: AssistantChatStore(database: app.db, owner: scope, child: child.id),
-                                  entryProductId: productId)
-                    .id("\(scope):\(child.id)")
+                NavigationStack(path: $nav.path) {
+                    LinkEmailFlow(fromChat: true, onVerified: { verifyEmail = false })
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar { ToolbarItem(placement: .topBarTrailing) { AssistantCloseButton() } }
+                        .routes()
+                }
+            } else if let child = app.diary.activeChild {
+                let scope = app.tokens.userId ?? "local"
+                Group {
+                    if accepted != scope {
+                        AppColors.background.ignoresSafeArea()
+                            .alert(L.s("assistant_privacy_title"), isPresented: .constant(true)) {
+                                Button(L.s("auth_continue")) { accepted = scope }
+                                Button(L.s("cancel"), role: .cancel) { app.assistant = nil }
+                            } message: { Text(L.s("assistant_privacy_notice")) }
+                    } else {
+                        AssistantChatView(child: child, store: AssistantChatStore(database: app.db, owner: scope, child: child.id),
+                                          entryProductId: entry.productId, verifyEmail: $verifyEmail)
+                            .id("\(scope):\(child.id)")
+                    }
+                }
+                .onAppear {
+                    if !tracked {
+                        Analytics.track(.assistantOpened(source: entry.source))
+                        tracked = true
+                    }
+                }
             }
         }
+        .environment(nav)
+        .tint(AppColors.primary)
+        .sheet(isPresented: Bindable(app.plus).presented) { PlusSheet() }
+        .overlay { if app.networkAccess.blocked { NetworkBlockedView() } }
+    }
+}
+
+private struct AssistantCloseButton: View {
+    @Environment(AppContainer.self) private var app
+    var body: some View {
+        Button { app.assistant = nil } label: { Image("ic_close") }
+            .accessibilityLabel(L.s("close"))
     }
 }
 
@@ -43,6 +79,9 @@ private struct AssistantChatView: View {
     let child: Child
     let store: AssistantChatStore
     let entryProductId: String?
+    @Binding var verifyEmail: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var chat: AssistantConversation?
     @State private var entryProduct: Product?
@@ -51,9 +90,9 @@ private struct AssistantChatView: View {
     @State private var turns: [AssistantTurn] = []
     @State private var initialized = false
     @State private var sending = false
-    @State private var quota: AssistantQuota?
-    @State private var rejected = false
-    private var blocked: Bool { rejected || quota?.remainingTokens == 0 }
+    @State private var limits = AssistantQuotaState()
+    private var quota: AssistantQuota? { limits.quota }
+    private var blocked: Bool { limits.blocked }
     @State private var requestTask: Task<Void, Never>?
     @State private var requestGeneration: UUID?
     @State private var showHistory = false
@@ -73,30 +112,121 @@ private struct AssistantChatView: View {
     }
 
     var body: some View {
+        @Bindable var navigator = nav
+        NavigationStack(path: $navigator.path) {
+            conversation.routes()
+        }
+        .accessibilityHidden(showHistory)
+        .overlay(alignment: .leading) {
+            if showHistory {
+                GeometryReader { geo in
+                    Color.black.opacity(0.35).ignoresSafeArea().onTapGesture { showHistory = false }
+                        .accessibilityHidden(true)
+                    AssistantHistory(chats: history, newChat: {
+                        chat = nil
+                        turns = []
+                        draft = ""
+                        entryProduct = nil
+                        showHistory = false
+                    }, select: { item in
+                        do {
+                            let changed = chat?.id != item.id
+                            try select(item)
+                            if changed { Analytics.track(.assistantChatSelected) }
+                        } catch { showError = true }
+                        showHistory = false
+                    }, delete: delete, close: { showHistory = false })
+                    .frame(width: min(360, geo.size.width * 0.88))
+                    .transition(reduceMotion ? .opacity : .move(edge: .leading))
+                    .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { value in
+                        if value.translation.width < -60 && abs(value.translation.height) < -value.translation.width {
+                            showHistory = false
+                        }
+                    })
+                }.transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.24), value: showHistory)
+        .onDisappear {
+            requestTask?.cancel()
+            requestGeneration = nil
+        }
+    }
+
+    private var waitingForPlus: Bool { blocked && quota?.tier == "free" && app.plus.entitled }
+    private var limitVisible: Bool { blocked && !waitingForPlus }
+    @State private var quotaGeneration: UUID?
+    @State private var reportTurn: AssistantTurn?
+    @State private var notice: String?
+    @State private var reporting = false
+
+    private var composer: some View {
+        let active = sending || canSend
+        return HStack(alignment: .bottom, spacing: 8) {
+            TextField(L.s("assistant_placeholder"), text: $draft, axis: .vertical)
+                .lineLimit(1...5).font(AppFont.bodyLarge)
+                .padding(.leading, 14).padding(.vertical, 12)
+                .focused($editing)
+                .accessibilityIdentifier("assistantComposer")
+                .disabled(!initialized || sending || unfinished != nil || blocked)
+                .onChange(of: draft) { _, value in
+                    if value.utf16.count > 1000 {
+                        let prefix = value.utf16.prefix(1000)
+                        draft = String(prefix) ?? String(decoding: prefix.dropLast(), as: UTF16.self)
+                    }
+                }
+            Button {
+                if sending { stopRequest() } else { startTurn() }
+            } label: {
+                Image(sending ? "ic_assistant_stop" : "ic_assistant_send")
+                    .resizable().frame(width: 22, height: 22)
+                    .foregroundStyle(active ? AppColors.onPrimary : AppColors.inkMuted)
+                    .frame(width: 48, height: 48)
+                    .background(active ? AppColors.primary : AppColors.surfaceSoft, in: Circle())
+            }
+            .buttonStyle(AssistantActionStyle()).disabled(!active)
+            .accessibilityLabel(L.s(sending ? "assistant_stop" : "assistant_send"))
+        }
+        .padding(6)
+        .background(AppColors.surface, in: RoundedRectangle(cornerRadius: AppRadius.large))
+    }
+
+    private var limitCard: some View {
+        AppCard(spacing: 8) {
+            Text(L.s(quota?.tier == "free" ? "assistant_free_limit_title" : "assistant_limit_title")).font(AppFont.titleLarge)
+            if quota?.tier != "free", let date = limits.resetDate, date > Date() {
+                Text(L.s("assistant_quota_reset", date.formatted(.dateTime.day().month().hour().minute().locale(UiLocale.locale))))
+                    .foregroundStyle(AppColors.inkMuted)
+            }
+        }
+
+    }
+
+    private var conversation: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
-                    if turns.isEmpty {
-                        Button(L.s("assistant_today_question")) { ask(L.s("assistant_today_question")) }
-                            .buttonStyle(.bordered).disabled(blocked || sending)
-                        Text(L.s("assistant_privacy")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
-                    }
                     ForEach(Array(turns.enumerated()), id: \.element.id) { index, turn in
                         message(turn, first: index == 0)
                     }
+                    if limitVisible { limitCard }
                     Color.clear.frame(height: 1).id("assistantBottom")
                 }
                 .padding(.horizontal, screenPadding)
                 .padding(.vertical, 12)
             }
             .scrollDismissesKeyboard(.interactively)
-            .onChange(of: turns.count) { _, _ in proxy.scrollTo("assistantBottom", anchor: .bottom) }
+            .onChange(of: turns.last?.id) { _, _ in proxy.scrollTo("assistantBottom", anchor: .bottom) }
+            .onChange(of: limitVisible) { _, _ in proxy.scrollTo("assistantBottom", anchor: .bottom) }
             .onChange(of: turns.last?.reply?.answer) { _, _ in proxy.scrollTo("assistantBottom", anchor: .bottom) }
             .onChange(of: chat?.id) { _, _ in proxy.scrollTo("assistantBottom", anchor: .bottom) }
         }
-        .task(id: app.plus.entitled) { await refreshQuota() }
-        .task(id: quota?.resetAt) {
-            guard let reset = quota?.resetDate, reset > Date(), blocked else { return }
+        .onChange(of: limitVisible && quota?.tier == "free", initial: true) {
+            if limitVisible && quota?.tier == "free" { Analytics.track(.premiumFeatureLocked(feature: "assistant")) }
+        }
+        .task(id: scenePhase == .active ? app.plus.entitled : nil) { if scenePhase == .active { await refreshQuota() } }
+        .task(id: blocked ? limits.resetDate : nil) {
+            guard let reset = limits.resetDate, reset > Date(), blocked else { return }
             do { try await Task.sleep(for: .seconds(reset.timeIntervalSinceNow + 1)) } catch { return }
             await refreshQuota()
         }
@@ -104,60 +234,35 @@ private struct AssistantChatView: View {
             if let chat, let updated = try? store.messages(chat) { turns = updated }
         }
         .bottomAction {
-            if blocked {
-                VStack(spacing: 8) {
-                    Text(L.s(quota?.tier == "free" ? "assistant_free_limit_title" : "assistant_limit_title")).font(AppFont.titleMedium)
-                    if let date = quota?.resetDate {
-                        Text(L.s("assistant_quota_reset", date.formatted(.dateTime.day().month().hour().minute().locale(UiLocale.locale))))
-                    }
-                    if quota?.tier == "free" && !app.plus.entitled {
-                        AppButton(L.s("plus_short"), kind: .soft) { app.plus.show("assistant") }
-                    } else {
-                        Button(L.s("assistant_check_paid_quota")) { Task { await refreshQuota() } }
-                    }
-                }.padding(screenPadding)
-            } else {
-            HStack(alignment: .bottom, spacing: 10) {
-                TextField(L.s("assistant_placeholder"), text: $draft, axis: .vertical)
-                    .lineLimit(1...4)
-                    .font(AppFont.bodyLarge)
-                    .padding(.leading, 12)
-                    .padding(.vertical, 10)
-                    .focused($editing)
-                    .accessibilityIdentifier("assistantComposer")
-                    .disabled(sending || unfinished != nil)
-                Button {
-                    if sending { stopRequest() } else { startTurn() }
-                } label: {
-                    Image(sending ? "ic_assistant_stop" : "ic_assistant_send")
-                        .resizable().frame(width: 23, height: 23)
-                        .foregroundStyle(sending || canSend ? AppColors.onPrimary : AppColors.inkMuted)
-                        .frame(width: 44, height: 44)
-                        .background(sending || canSend ? AppColors.primary : AppColors.surfaceSoft, in: Circle())
+            VStack(spacing: 8) {
+                if waitingForPlus {
+                    Button(L.s("assistant_check_paid_quota")) { Task { await refreshQuota() } }
                 }
-                .buttonStyle(AssistantActionStyle())
-                .disabled(!sending && !canSend)
-                .accessibilityLabel(Text(L.s(sending ? "assistant_stop" : "assistant_send")))
+                if blocked && quota?.tier == "free" && !app.plus.entitled {
+                    AppButton(L.s("assistant_view_plus"), kind: .soft) { app.plus.show("assistant") }
+                } else {
+                    composer
+                }
+                Text(L.s("assistant_disclaimer")).font(AppFont.onest(13, 400)).foregroundStyle(AppColors.inkMuted)
+                    .multilineTextAlignment(.center)
             }
-            .padding(6)
-            .background(AppColors.surface, in: RoundedRectangle(cornerRadius: AppRadius.large))
-            .padding(.horizontal, screenPadding)
-            .padding(.vertical, 8)
-            }
+            .padding(.horizontal, screenPadding).padding(.vertical, 8)
         }
         .appScreen()
         .navigationTitle(L.s("assistant_chat_title"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(L.s("assistant_history")) {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
                     editing = false
                     showHistory = true
                     Analytics.track(.assistantHistoryOpened)
-                }.disabled(sending)
+                } label: { Image("ic_menu") }
+                .accessibilityLabel(L.s("assistant_history"))
+                .disabled(!initialized || sending)
             }
+            ToolbarItem(placement: .topBarTrailing) { AssistantCloseButton() }
         }
-        .sheet(isPresented: $showHistory) { historySheet }
         .sheet(item: $sourceURL) { url in
             SafariView(url: url, closeStyle: .close)
                 .ignoresSafeArea()
@@ -167,6 +272,21 @@ private struct AssistantChatView: View {
         .sheet(item: $shareAnswer) { value in
             ShareSheet(items: [value.text])
                 .onAppear { Analytics.track(.assistantShareOpened) }
+        }
+        .alert(L.s("assistant_report_title"), isPresented: Binding(get: { reportTurn != nil },
+            set: { if !$0 { reportTurn = nil } }), presenting: reportTurn) { turn in
+            Button(L.s("assistant_report_send")) { Task { await report(turn) } }
+            Button(L.s("cancel"), role: .cancel) {}
+        } message: { _ in Text(L.s("assistant_report_notice")) }
+        .overlay(alignment: .top) {
+            if let notice {
+                Text(L.s(notice)).font(AppFont.bodySmall).padding(12)
+                    .background(AppColors.surface, in: Capsule()).shadow(radius: 3)
+                    .task(id: notice) {
+                        do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                        self.notice = nil
+                    }
+            }
         }
         .alert(L.s("assistant_storage_error"), isPresented: $showError) {
             Button(L.s("cancel"), role: .cancel) {}
@@ -198,30 +318,27 @@ private struct AssistantChatView: View {
                     if let snapshot = reply.snapshot {
                         AssistantRecommendationView(turn: turn, snapshot: snapshot, child: child.id, owner: store.owner,
                             latest: turns.last(where: { $0.reply?.snapshot != nil })?.id == turn.id,
+                            waiting: sending || unfinished != nil, blocked: blocked,
                             refresh: { ask(L.s("assistant_today_question")) })
                     } else if reply.kind == "today_recommendation" {
                         Text(L.s("assistant_recommendation_unavailable"))
                     }
                     if !reply.answer.isEmpty {
-                    Text(reply.answer).font(AppFont.bodyLarge)
-                        .foregroundStyle(reply.kind == "urgent" ? AppColors.alert : AppColors.ink)
-                        .textSelection(.enabled)
-                    ForEach(reply.sources, id: \.self) { source in
-                        if let url = URL(string: source.url), url.scheme == "https", url.host != nil {
-                            Button(source.title) {
-                                sourceURL = url
-                                Analytics.track(.assistantSourceOpened)
-                            }
-                                .font(AppFont.bodyMedium)
-                                .buttonStyle(.plain)
-                                .foregroundStyle(AppColors.primary)
+                        AssistantAnswerText(reply: reply) { url in
+                            sourceURL = url
+                            Analytics.track(.assistantSourceOpened)
                         }
+                        replyActions(turn, reply: reply)
                     }
-                    replyActions(turn, reply: reply)
-                    }
-                    if turn.id == turns.last?.id && !blocked && !sending && draft.isEmpty {
+                    if turn.id == turns.last?.id && !blocked && !sending && draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         ForEach(reply.followUps, id: \.self) { prompt in
-                            Button(prompt) { ask(prompt) }.buttonStyle(.bordered)
+                            Button {
+                                if turns.last?.id == turn.id { ask(prompt) }
+                            } label: {
+                                Text(prompt).font(AppFont.titleSmall).multilineTextAlignment(.leading)
+                                    .padding(.horizontal, 14).padding(.vertical, 10).frame(minHeight: 44)
+                                    .background(AppColors.surface, in: RoundedRectangle(cornerRadius: AppRadius.medium))
+                            }.buttonStyle(.plain)
                         }
                     }
                 }
@@ -231,7 +348,7 @@ private struct AssistantChatView: View {
                 Text(L.s("assistant_stopped")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
             } else if sending, unfinished?.id == turn.id {
                 AssistantThinkingText()
-            } else {
+            } else if !blocked {
                 Text(L.s(errorKey(turn.failure))).font(AppFont.bodyMedium).foregroundStyle(AppColors.alert)
                 let startsNewRequest = needsNewRequest(turn.failure)
                 AppButton(L.s(startsNewRequest ? "assistant_send_again" : "assistant_retry"),
@@ -270,11 +387,12 @@ private struct AssistantChatView: View {
     }
 
     private func replyActions(_ turn: AssistantTurn, reply: AssistantReply) -> some View {
-        let sources = reply.sources.filter { URL(string: $0.url)?.scheme == "https" }
-        let text = ([reply.answer] + sources.map { "\($0.title): \($0.url)" }).joined(separator: "\n\n")
+        let sources = reply.validSources
+        let text = ([reply.displayAnswer] + sources.map { "\($0.title): \($0.url)" }).joined(separator: "\n\n")
         return HStack(spacing: 0) {
             replyButton("ic_assistant_copy", "assistant_copy") {
                 UIPasteboard.general.string = text
+                notice = "assistant_copied"
                 Analytics.track(.assistantAnswerCopied)
             }
             replyButton(turn.feedback == true ? "ic_assistant_like_fill" : "ic_assistant_like", "assistant_like", selected: turn.feedback == true) {
@@ -284,6 +402,9 @@ private struct AssistantChatView: View {
                 vote(turn, positive: false)
             }
             replyButton("ic_assistant_share", "assistant_share") { shareAnswer = SharedAssistantAnswer(text: text) }
+            #if !DEBUG
+            replyButton("ic_warning_fill", "assistant_report_title") { reportTurn = turn }.disabled(reporting)
+            #endif
             if let time = turn.repliedAt {
                 Text(Date(timeIntervalSince1970: Double(time) / 1000).formatted(date: .omitted, time: .shortened))
                     .font(AppFont.onest(13, 400))
@@ -302,6 +423,20 @@ private struct AssistantChatView: View {
         .buttonStyle(AssistantActionStyle())
         .accessibilityLabel(Text(L.s(label)))
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func report(_ turn: AssistantTurn) async {
+        struct Report: Encodable { let requestId: String; let answer: String }
+        struct Receipt: Decodable { let accepted: Bool }
+        guard !reporting, currentScope, let answer = turn.reply?.answer, !answer.isEmpty else { return }
+        reporting = true
+        defer { reporting = false }
+        let result = await app.api.call("POST", "assistant/report",
+            body: Report(requestId: turn.requestId, answer: String(answer.prefix(2400))), authorized: true,
+            as: Receipt.self, encoder: JSONEncoder(), expectedOwner: store.owner)
+        guard currentScope else { return }
+        if case .success(let receipt) = result, receipt.accepted { notice = "assistant_report_sent" }
+        else { notice = "assistant_report_failed" }
     }
 
     private func vote(_ turn: AssistantTurn, positive: Bool) {
@@ -327,39 +462,7 @@ private struct AssistantChatView: View {
     }
 
     private func openProduct(_ id: String) {
-        if case .product(let previous)? = nav.path.dropLast().last, previous == id { nav.back() }
-        else { nav.open(.product(id)) }
-    }
-
-    private var historySheet: some View {
-        NavigationStack {
-            List {
-                Button(L.s("assistant_new_chat")) {
-                    chat = nil; turns = []; draft = ""; entryProduct = nil; showHistory = false
-                }
-                ForEach(history) { item in
-                    Button(item.title) {
-                        do {
-                            let changed = chat?.id != item.id
-                            try select(item)
-                            showHistory = false
-                            if changed { Analytics.track(.assistantChatSelected) }
-                        }
-                        catch { showError = true; showHistory = false }
-                    }
-                    .swipeActions {
-                        Button(L.s("delete"), role: .destructive) { delete(item) }
-                    }
-                }
-            }
-            .navigationTitle(L.s("assistant_history"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L.s("cancel")) { showHistory = false }
-                }
-            }
-        }
+        nav.open(.product(id))
     }
 
     private func select(_ value: AssistantConversation) throws {
@@ -381,19 +484,33 @@ private struct AssistantChatView: View {
     private var currentScope: Bool { (app.tokens.userId ?? "local") == store.owner && app.diary.activeChild?.id == child.id }
 
     private func ask(_ prompt: String) {
-        guard initialized, !sending, !blocked, unfinished == nil, draft.isEmpty else { return }
+        guard initialized, !sending, !blocked, unfinished == nil, draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         draft = prompt
         startTurn()
     }
 
     private func refreshQuota() async {
         guard currentScope, !Task.isCancelled else { return }
-        let result = await app.api.call("GET", "assistant/quota", authorized: true, as: AssistantQuota.self, expectedOwner: store.owner)
-        guard currentScope, !Task.isCancelled, case .success(let value) = result else { return }
-        if value.tier != quota?.tier || value.resetAt != quota?.resetAt || value.remainingTokens > (quota?.remainingTokens ?? 0) {
-            rejected = false
+        let generation = UUID()
+        quotaGeneration = generation
+        for delay in [0, 1, 2, 4] {
+            if delay > 0 {
+                guard waitingForPlus else { break }
+                do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            }
+            for attempt in 0...1 {
+                guard currentScope, !Task.isCancelled, quotaGeneration == generation else { return }
+                let result = await app.api.call("GET", "assistant/quota", authorized: true, as: AssistantQuota.self, expectedOwner: store.owner)
+                guard currentScope, !Task.isCancelled, quotaGeneration == generation else { return }
+                if case .success(let value) = result {
+                    limits.refresh(value)
+                } else if result.error?.code == "ASSISTANT_EMAIL_REQUIRED" {
+                    verifyEmail = true
+                    return
+                } else if attempt == 0 && result.error?.isNetwork == true { continue }
+                break
+            }
         }
-        quota = value
     }
 
     private func startTurn() {
@@ -410,7 +527,9 @@ private struct AssistantChatView: View {
             try store.append(turn, to: value, create: createsChat)
             if createsChat { Analytics.track(.assistantChatCreated) }
             try select(value)
+            history = try store.conversations()
             Analytics.track(.assistantMessageSent)
+            app.plus.trackUse("assistant")
             request(turn, in: value)
         } catch { showError = true }
     }
@@ -439,10 +558,10 @@ private struct AssistantChatView: View {
     private func request(_ turn: AssistantTurn, in value: AssistantConversation) {
         sending = true
         editing = false
-        let previous = turns.compactMap { item -> [AssistantMessage]? in
+        let previous = turns.filter { $0.reply != nil }.suffix(3).compactMap { item -> [AssistantMessage]? in
             guard let reply = item.reply, !reply.answer.isEmpty else { return nil }
             return [AssistantMessage(role: "user", text: item.question), AssistantMessage(role: "assistant", text: reply.answer)]
-        }.suffix(3).flatMap { $0 }
+        }.flatMap { $0 }
         let body = AssistantRequest(requestId: turn.requestId, question: turn.question, history: previous,
                                     locale: turn.context.locale, ageMonths: turn.context.ageMonths, product: turn.context.product)
         let generation = UUID()
@@ -457,7 +576,7 @@ private struct AssistantChatView: View {
             }
             guard currentScope else { return }
             let result = await AssistantPilot.reply(api: app.api, request: body, owner: store.owner)
-            guard !Task.isCancelled, currentScope else { return }
+            guard !Task.isCancelled, currentScope, requestGeneration == generation else { return }
             do {
                 switch result {
                 case .success(let response):
@@ -474,13 +593,19 @@ private struct AssistantChatView: View {
                 case .failure(let error):
                     Analytics.track(.assistantRequestFailed(reason: failureReason(error)))
                     let code = error.code ?? (error.isNetwork ? "NETWORK" : "HTTP_\(error.status ?? 0)")
-                    try store.finish(turn, reply: nil, failure: code)
-                    if code == "ASSISTANT_TOKEN_LIMIT" { rejected = true }
+                    if code == "ASSISTANT_EMAIL_REQUIRED" { verifyEmail = true }
+                    if code == "ASSISTANT_TOKEN_LIMIT", try store.discardRejected(turn) {
+                        limits.reject(remaining: error.remainingTokens, resetAt: error.resetAt)
+                        draft = turn.question
+                    } else {
+                        try store.finish(turn, reply: nil, failure: code)
+                    }
                 }
                 if currentScope {
-                    try select(value)
+                    turns = try store.messages(value)
                     history = try store.conversations()
-                    await refreshQuota()
+                    sending = false
+                    if result.error == nil || blocked { await refreshQuota() }
                 }
             } catch { showError = true }
         }

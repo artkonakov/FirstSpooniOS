@@ -54,17 +54,13 @@ struct DiaryView: View {
 }
 
 private struct EntryCard: View {
-    @Environment(AppContainer.self) private var app
     let entry: DiaryEntry
     let name: String
     let onTap: () -> Void
     var body: some View {
         let meta = [entry.time.map(UiLocale.time), entry.amount == .refused ? L.s("amount_refused") : nil].compactMap { $0 }.joined(separator: " · ")
         ProductCard(productId: entry.productId, name: name, onTap: onTap,
-                    supporting: {
-                        if !meta.isEmpty { Text(meta).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted) }
-                        EntryPhotoBadge(store: app.photos, photos: entry.photos)
-                    },
+                    diaryStyle: true, supporting: { EntryMetadata(text: meta, photos: entry.photos) },
                     trailing: { if entry.isTrial && entry.reaction != .unknown { ReactionArt(value: entry.reaction) }; Chevron() },
                     footer: { EmptyView() })
     }

@@ -77,7 +77,7 @@ struct ProfileView: View {
                                            recipeMeals: app.diary.recipeMeals)
         do {
             exported = try DiaryPdfExporter.export(input)
-            Analytics.track(.premiumFeatureUsed(feature: "pdf", access: app.plus.accessKind))
+            app.plus.trackUse("pdf")
             Analytics.track(.diaryExported(photos: mode.rawValue))
         } catch {
             exportFailed = true

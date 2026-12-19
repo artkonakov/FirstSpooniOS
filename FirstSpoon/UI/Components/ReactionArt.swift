@@ -25,8 +25,10 @@ extension Labels {
 struct ReactionArt: View {
     let value: Reaction
     var body: some View {
-        Image(Labels.illustration(value)).resizable().scaledToFit().frame(width: 32, height: 32)
-            .accessibilityLabel(Labels.label(value))
+        if value != .unknown && value != .none {
+            Image(Labels.illustration(value)).resizable().scaledToFit().frame(width: 36, height: 36)
+                .accessibilityLabel(Labels.label(value))
+        }
     }
 }
 

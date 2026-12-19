@@ -10,6 +10,12 @@
 в поле `store`. Интеграция StoreKit на iOS ещё не подключена.
 На iOS после анкеты сразу открывается главная. Событие paywall_opened означает показ шторки Плюса, покупок в приложении нет. Подтверждение регистрации учитываем один раз на установку после сохранения анкеты. Готовность проверяется отдельно. Отправка уведомления на iOS фиксируется при наблюдаемом показе на переднем плане, фоновые показы могут не попасть в отчёт.
 
+## Отличия от Android
+
+В iOS нет экрана оплаты магазина и блока ServingGuideBlock. Поэтому нет событий MAIN_EVENT, trial_started, purchase_cancelled, purchase_revenue, restore_finished, paywall_load_failed, paywall_offer_selected, paywall_skipped и serving_guide_opened.
+В общем каталоге зарезервированы purchase_started, purchase_completed, purchase_failed и restore_tapped. До подключения StoreKit они не отправляются. У открытия и закрытия Плюса есть source, поля store нет. Памятка feeding_handoff доступна только после записи. Синхронизация доступна во внутренней сборке.
+Для premium_feature_used учитываем действующий доступ в момент отправки вопроса, подтверждения синхронизации, экспорта PDF или открытия закрытой статьи. Бесплатный вопрос не считается использованием Плюса.
+
 ## Как устроено
 
 ```
@@ -110,7 +116,7 @@
 | `child_photo_set` | Ребёнку поставлено новое фото (редактор или онбординг) | — | `DiaryRepository.saveChild` |
 | `custom_product_photo_set` | Своему продукту поставлено новое фото | `product_type: custom` | `CatalogRepository.add/updateCustomProduct` |
 | `network_blocked_shown` | Показан блокирующий экран «Нет доступа к интернету» (запрет сети для приложения) | — | `NetworkAccessMonitor` |
-| `paywall_opened` | Открыта шторка Плюса | — | — |
+| `paywall_opened` | Открыта шторка Плюса | source | `PlusSheet` |
 | `purchase_started` | Нажата кнопка оформления подписки (на iOS пока нет) | `product`: ID тарифа | — |
 | `purchase_completed` | Магазин подтвердил покупку (на iOS пока нет) | `product`: ID тарифа | — |
 | `purchase_failed` | Оплата не прошла, отмена не считается (на iOS пока нет) | `product`: ID тарифа | — |

@@ -79,8 +79,7 @@ struct SettingsView: View {
                     if AssistantPilot.enabled {
                         SectionTitle(L.s("settings_debug"))
                         ActionRow(title: L.s("assistant_entry")) {
-                            nav.open(.assistant(productId: nil))
-                            Analytics.track(.assistantOpened(source: .settings))
+                            app.assistant = AssistantPresentation(source: .settings)
                         }
                     }
                     #if DEBUG
@@ -142,6 +141,7 @@ struct SettingsView: View {
 /// Привязка почты к анонимному аккаунту: почта → код. Почта занята → «Войти в этот аккаунт» (дневник с телефона сохранится).
 struct LinkEmailFlow: View {
     var fromChat = false
+    var onVerified: (() -> Void)?
     @Environment(AppContainer.self) private var app
     @Environment(Navigator.self) private var nav
     @State private var model: AuthViewModel?
@@ -163,16 +163,10 @@ struct LinkEmailFlow: View {
 
     private func make(_ mode: AuthMode) -> AuthViewModel {
         let m = AuthViewModel(auth: app.auth, mode: mode)
-        m.onSuccess = { [weak nav] in
+        m.onSuccess = { [weak nav, onVerified] in
+            onVerified?()
             guard let nav else { return }
-            if fromChat, let index = nav.path.lastIndex(where: {
-                if case .assistant = $0 { return true }
-                return false
-            }) {
-                nav.path.removeSubrange((index + 1)...)
-            } else {
-                nav.path.removeAll()
-            }
+            nav.path.removeAll()
         }
         return m
     }

@@ -11,6 +11,7 @@ struct TodayItem: Identifiable {
     var refused = false
     var time: LocalTime?
     var status: ProductStatus?
+    var showTrialNumber = false
     var tries = 0
     var nextTry: Int?
 }
@@ -68,6 +69,8 @@ struct HomeState {
             let p = map[e.productId]
             var t = TodayItem(id: e.id, productId: e.productId, name: name(e.productId), reaction: e.reaction,
                               refused: !e.isTrial, time: e.time, status: p?.status, tries: p?.tries ?? 0)
+            t.showTrialNumber = t.status == .inProgress ||
+                (t.status == .reaction && t.tries < FeedingRules.seriesTarget && diary.marks[e.productId] != .known)
             if e.isTrial && e.productId == active && t.status == .inProgress && t.reaction != .reaction && t.reaction != .unsure && !paused {
                 t.nextTry = t.tries + 1
             }
@@ -142,18 +145,14 @@ struct HomeView: View {
                 if !state.attention.isEmpty {
                     SectionTitle(L.s("home_attention"))
                     ForEach(state.attention) { item in
-                        ProductCard(productId: item.productId, name: item.name, onTap: { nav.open(.product(item.productId)) }) {
-                            StatusBadge(status: item.status, tries: item.tries)
-                        }
+                        progressCard(item)
                     }
                 }
                 if !state.inProgress.isEmpty {
                     SectionTitle(L.s("home_in_progress"))
                     // Активная серия, которую не видно выше. Записывают общей кнопкой внизу.
                     ForEach(state.inProgress) { item in
-                        ProductCard(productId: item.productId, name: item.name, onTap: { nav.open(.product(item.productId)) }) {
-                            StatusBadge(status: item.status, tries: item.tries)
-                        }
+                        progressCard(item)
                     }
                 }
                 if !state.queued.isEmpty {
@@ -161,12 +160,10 @@ struct HomeView: View {
                     let note = state.pauseUntil.map { L.s("home_queue_pause", UiLocale.dayMonth($0).replacingOccurrences(of: " ", with: "\u{00A0}")) }
                         ?? L.s("home_queue_after")
                     ForEach(state.queued) { item in
-                        ProductCard(productId: item.productId, name: item.name, onTap: { nav.open(.product(item.productId)) },
-                                    supporting: { StatusBadge(status: item.status, tries: item.tries) },
-                                    footer: { Text(note).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted) })
+                        progressCard(item, note: note)
                     }
                 }
-                GuideStrip()
+                GuideStrip().id("guides")
             }
             .padding(.horizontal, screenPadding)
             .padding(.bottom, 24)
@@ -174,7 +171,10 @@ struct HomeView: View {
         #if DEBUG
         .task {
             // Скриншоты: `-demo_screen home_progress` — главная, прокрученная к прогрессу и «Требуют внимания».
-            if DemoScreen.current == "home_progress" {
+            if DemoScreen.current == "home_guides" {
+                try? await Task.sleep(for: .milliseconds(500))
+                proxy.scrollTo("guides", anchor: .bottom)
+            } else if DemoScreen.current == "home_progress" {
                 try? await Task.sleep(for: .milliseconds(400))
                 proxy.scrollTo("progress", anchor: .top)
             }
@@ -197,6 +197,20 @@ struct HomeView: View {
             ToolbarItem(placement: .topBarLeading) { ChildMenu(onAdd: { nav.open(.child(nil)) }) }
         }
     }
+    private func progressCard(_ item: ProgressItem, note: String? = nil) -> some View {
+        ProductCard(productId: item.productId, name: item.name, onTap: { nav.open(.product(item.productId)) }) {
+            if item.status != .allergy && item.status != .excluded {
+                StatusBadge(status: item.status, tries: item.tries)
+            }
+        } trailing: {
+            if item.status == .allergy || item.status == .excluded {
+                StatusBadge(status: item.status, tries: item.tries)
+            }
+            Chevron()
+        } footer: {
+            if let note { Text(note).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted) }
+        }
+    }
 }
 
 /// Проба сегодня: время, бейдж, «Как прошло?», реакция; «Завтра — N-я проба» для активной серии.
@@ -207,15 +221,19 @@ private struct TodayCard: View {
     var body: some View {
         ProductCard(productId: item.productId, name: item.name, onTap: onTap,
                     supporting: {
-                        VStack(alignment: .leading, spacing: 6) {
-                            let status = item.status == .introduced ? L.s("status_introduced") :
-                                item.status == .inProgress ? L.s("home_today_series", item.tries, FeedingRules.seriesTarget) : nil
-                            Text([item.time.map(UiLocale.time),status].compactMap { $0 }.joined(separator: " · "))
-                                .font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                        VStack(alignment: .leading, spacing: 4) {
                             if item.status == .allergy || item.status == .excluded {
                                 StatusBadge(status: item.status ?? .excluded, tries: item.tries)
-                            } else if item.status == .reaction && item.reaction != .reaction && item.reaction != .unsure {
-                                StatusBadge(status: .reaction, tries: item.tries)
+                            }
+                            let status = item.status == .introduced ? L.s("status_introduced") :
+                                item.showTrialNumber ? L.s("home_today_series", item.tries, FeedingRules.seriesTarget) : nil
+                            HStack(spacing: 6) {
+                                Text([item.time.map(UiLocale.time), status].compactMap { $0 }.joined(separator: " · "))
+                                    .font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted)
+                                if item.status == .reaction && item.reaction != .reaction && item.reaction != .unsure {
+                                    Image("ic_warning_fill").resizable().frame(width: 16, height: 16)
+                                        .foregroundStyle(AppColors.alert).accessibilityLabel(L.s("status_reaction"))
+                                }
                             }
                         }
                     },
@@ -223,7 +241,7 @@ private struct TodayCard: View {
                         if !item.refused && item.reaction != .unknown { ReactionArt(value: item.reaction) }
                         Chevron()
                     },
-                    footer: {
+                    verticalInset: 12, footer: {
                         VStack(alignment: .leading, spacing: 10) {
                             if item.refused { Text(L.s("amount_refused")) } else {
                             HStack(spacing: 10) {
@@ -248,12 +266,13 @@ struct ChildMenu: View {
     let onAdd: () -> Void
     var body: some View {
         Menu {
-            Picker(L.s("child_switch"), selection: Binding(
-                get: { app.diary.activeChild?.id ?? "" },
-                set: { app.diary.selectChild($0) })) {
-                ForEach(app.diary.children) { c in
-                    Text("\(c.name) · \(Labels.ageText(c))").tag(c.id)
+            ForEach(app.diary.children) { child in
+                let selected = app.diary.activeChild?.id == child.id
+                Button { app.diary.selectChild(child.id) } label: {
+                    Label("\(child.name) · \(Labels.ageText(child))",
+                          systemImage: selected ? "checkmark" : "person")
                 }
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
             Divider()
             Button(action: onAdd) { Label(L.s("child_add"), image: "ic_plus") }

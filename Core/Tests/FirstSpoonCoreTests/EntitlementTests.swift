@@ -2,6 +2,18 @@ import XCTest
 @testable import FirstSpoonCore
 
 final class EntitlementTests: XCTestCase {
+    func testAnalyticsUsesActiveAccessInAndroidOrder() {
+        var access = Entitlement()
+        XCTAssertNil(access.analyticsAccess(at: now))
+        access.server.append(StoreSubscription(productId: "test", expiresAt: now.addingTimeInterval(60), source: "admin_test"))
+        XCTAssertEqual(access.analyticsAccess(at: now), "test")
+        XCTAssertNil(access.analyticsAccess(at: now.addingTimeInterval(60)))
+        access.server.append(StoreSubscription(productId: "paid", expiresAt: nil, source: "server"))
+        XCTAssertEqual(access.analyticsAccess(at: now), "subscription")
+        access.server.append(StoreSubscription(productId: "trial", expiresAt: nil, inTrial: true, source: "server"))
+        XCTAssertEqual(access.analyticsAccess(at: now), "trial")
+    }
+
     private let now = ISO8601DateFormatter().date(from: "2026-11-14T12:00:00Z")!
     private func days(_ n: Double) -> TimeInterval { n * 86400 }
     private func device(_ expires: Date?, product: String = Plus.monthly, trial: Bool = false) -> StoreSubscription {

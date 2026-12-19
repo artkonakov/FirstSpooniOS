@@ -17,7 +17,6 @@ enum Route: Hashable {
     case readiness
     case guides, article(String)
     case assistantTrial(AssistantTrial)
-    case assistant(productId: String?)
     case linkEmail
     case authCode(AuthViewModel)
 }
@@ -48,7 +47,7 @@ struct MainFlow: View {
     @Environment(AppContainer.self) private var app
     private func handleTap() {
         let inbox = ReminderInbox.shared
-        guard let tap = inbox.pending, !inbox.editing, !home.protectsDraft, inbox.protectedStacks.isEmpty, !app.plus.presented, app.handoff == nil else { return }
+        guard app.assistant == nil, let tap = inbox.pending, !inbox.editing, !home.protectsDraft, inbox.protectedStacks.isEmpty, !app.plus.presented, app.handoff == nil else { return }
         inbox.pending = nil
         app.diary.reload()
         tab = .home
@@ -100,6 +99,9 @@ struct MainFlow: View {
                 .tag(Tab.profile)
         }
         .tint(AppColors.primary)
+        .fullScreenCover(item: Bindable(app).assistant, onDismiss: { handleTap() }) { entry in
+            AssistantView(entry: entry)
+        }
         .sheet(item: Bindable(app).handoff, onDismiss: { handleTap() }) { offer in HandoffSheet(offer: offer) }
         .onChange(of: app.returnHome) { home.path = []; tab = .home }
         .onChange(of: ReminderInbox.shared.pending?.id, initial: true) { handleTap() }
@@ -110,6 +112,12 @@ struct MainFlow: View {
         .onAppear {
             #if DEBUG
             if let screen = DemoScreen.current, screen != "home" { home.path = MainFlow.initialHomePath }
+            if let screen = DemoScreen.current, AssistantPilot.enabled {
+                if screen == "assistant" { app.assistant = AssistantPresentation(source: .home) }
+                if screen.hasPrefix("assistant-product:") {
+                    app.assistant = AssistantPresentation(source: .product, productId: String(screen.dropFirst("assistant-product:".count)))
+                }
+            }
             #endif
             app.reminders.askPermissionOnce()
             app.reminders.refresh()
@@ -168,7 +176,6 @@ extension View {
             case .guides: GuidesView()
             case .article(let id): GuideDestination(id: id)
             case .assistantTrial(let trial): EntryView(entryId: nil, productId: trial.product, source: "assistant", trial: trial)
-            case .assistant(let id): AssistantView(productId: id)
             case .linkEmail: LinkEmailFlow()
             case .authCode(let m): AuthCodeView(model: m)
             }
@@ -201,7 +208,7 @@ extension MainFlow {
         case "diary", "empty-diary": return .diary
         case "profile": return .profile
         case let s? where s == "recipes" || s.hasPrefix("recipe:"): return .recipes
-        case "catalog", "entry", "compare-entry": return .products
+        case "catalog", "catalog-statuses", "entry", "compare-entry": return .products
         case let s? where s.hasPrefix("product:") || s.hasPrefix("assistant-product:"): return .products
         default: return .home
         }
@@ -218,7 +225,6 @@ extension MainFlow {
         if DemoScreen.current == "choking" { return [.article("choking")] }
         if DemoScreen.current == "guides" { return [.guides] }
         if DemoScreen.current == "stats" { return [.stats] }
-        if DemoScreen.current == "assistant" { return [.assistant(productId: nil)] }
         if DemoScreen.current == "assistant-settings" { return [.settings] }
         #endif
         return []
@@ -231,7 +237,7 @@ extension MainFlow {
         case "entry", "compare-entry": return [.product("broccoli"), .entry(entryId: nil, productId: "broccoli")]
         case let s? where s.hasPrefix("assistant-product:"):
             let id = String(s.dropFirst("assistant-product:".count))
-            return [.product(id), .assistant(productId: id)]
+            return [.product(id)]
         default: return []
         }
         #else

@@ -5,24 +5,43 @@ struct QuestionHeader: View {
     let hint: String
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 4) {
             Text(title)
-                .font(AppFont.titleMedium).foregroundStyle(AppColors.primary)
-                .padding(.horizontal, 20).padding(.vertical, 16)
+                .font(AppFont.titleLarge).foregroundStyle(AppColors.onPrimarySoft)
+                .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 28)
                 .frame(maxWidth: .infinity)
-                .background(AppColors.primarySoft, in: RoundedRectangle(cornerRadius: 24))
-                .overlay(alignment: .bottom) {
-                    Path { p in
-                        p.move(to: .zero)
-                        p.addCurve(to: CGPoint(x: 15, y: 12), control1: CGPoint(x: 9, y: 0), control2: CGPoint(x: 11, y: 12))
-                        p.addCurve(to: CGPoint(x: 30, y: 0), control1: CGPoint(x: 19, y: 12), control2: CGPoint(x: 21, y: 0))
-                    }.fill(AppColors.primarySoft).frame(width: 30, height: 12).offset(y: 11)
+                .background {
+                    QuestionBubble()
+                        .fill(AppColors.primarySoft)
+                        .stroke(AppColors.primarySoft, lineWidth: 1)
+                        .stroke(AppColors.onPrimarySoft.opacity(0.21), lineWidth: 1)
                 }
-                .padding(.bottom, 10).accessibilityAddTraits(.isHeader)
+                .accessibilityAddTraits(.isHeader)
             if !hint.isEmpty {
                 Text(hint).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted).padding(.horizontal, 16)
             }
         }
         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Общий контур, чтобы у основания хвостика не было горизонтальной черты.
+private struct QuestionBubble: Shape {
+    func path(in rect: CGRect) -> Path {
+        let body = RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous)
+            .path(in: CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: max(0, rect.height - 12)))
+        let w = min(30, rect.width)
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.midX + (x - 0.5) * w, y: rect.maxY - 12 + y * 12)
+        }
+        var tail = Path()
+        tail.move(to: point(0, -1 / 12))
+        tail.addLine(to: point(0, 0))
+        tail.addCurve(to: point(0.43, 0.82), control1: point(0.20, 0), control2: point(0.33, 0.50))
+        tail.addQuadCurve(to: point(0.57, 0.82), control: point(0.50, 1.15))
+        tail.addCurve(to: point(1, 0), control1: point(0.67, 0.50), control2: point(0.80, 0))
+        tail.addLine(to: point(1, -1 / 12))
+        tail.closeSubpath()
+        return body.union(tail)
     }
 }

@@ -32,7 +32,6 @@ struct CatalogRow: Identifiable {
     let product: Product
     let progress: ProductProgress
     let liked: Bool
-    let reaction: Bool
     let markedKnown: Bool
 
     var introduced: Bool {
@@ -110,11 +109,10 @@ struct CatalogView: View {
     private func makeSections() -> [(FirstSpoonCore.Category, [CatalogRow])] {
         let catalog = app.catalog.catalog
         let progress = FeedingRules.progressByProduct(app.diary.entries, marks: app.diary.marks)
-        let reactions = Set(app.diary.entries.filter { $0.reaction == .reaction || $0.reaction == .unsure }.map(\.productId))
         let needle = state.query.trimmingCharacters(in: .whitespaces).lowercased()
         let rows = catalog.products
             .map { CatalogRow(product: $0, progress: progress[$0.id] ?? ProductProgress(productId: $0.id, tries: 0, status: .notTried),
-                              liked: app.diary.favorites.contains($0.id), reaction: reactions.contains($0.id),
+                              liked: app.diary.favorites.contains($0.id),
                               markedKnown: app.diary.marks[$0.id] == .known) }
             .filter { (needle.isEmpty || $0.product.name.lowercased().contains(needle)) && state.filter.matches($0) }
         let byCategory = Dictionary(grouping: rows, by: { (r: CatalogRow) in r.product.categoryId })
@@ -123,47 +121,29 @@ struct CatalogView: View {
 }
 
 private struct CatalogItem: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    @ViewBuilder private var regularStatus: some View {
-        if row.introduced {
-            StatusBadge(status: .introduced, tries: row.progress.tries)
-        } else if !row.progress.status.needsAttention && row.progress.status != .notTried {
-            StatusBadge(status: row.progress.status, tries: row.progress.tries)
-        }
-    }
     let row: CatalogRow
     let onTap: () -> Void
+    @ScaledMetric(relativeTo: .body) private var minimumTextWidth: CGFloat = 212
+    @State private var width: CGFloat = 0
+
     var body: some View {
         let p = row.product
-        let details = ([p.isCustom || row.reaction || row.progress.status.needsAttention ? nil : L.s("catalog_age", p.minAgeMonths),
-                        p.isAllergen ? L.s("catalog_allergen", p.allergens.joined(separator: ", ")) : nil] as [String?])
-            .compactMap { $0 }.joined(separator: " · ")
-        ViewThatFits(in: .horizontal) {
-            if !typeSize.isAccessibilitySize && !row.reaction && !row.progress.status.needsAttention {
-                card(details: details, stackStatus: false)
+        let narrow = width - 32 - 56 - 32 - 28 < minimumTextWidth
+        let excluded = row.progress.status == .excluded
+        ProductCard(productId: p.id, name: p.name, onTap: onTap, liked: row.liked) {
+            ProductFacts(product: p, progress: row.progress)
+        } trailing: {
+            if row.introduced {
+                StatusBadge(status: .introduced, tries: row.progress.tries, iconOnly: narrow).fixedSize()
+            } else if excluded && !narrow {
+                StatusBadge(status: .excluded, tries: row.progress.tries).fixedSize()
             }
-            card(details: details, stackStatus: true)
+            Chevron().accessibilityHidden(true)
+        } footer: {
+            if excluded && narrow {
+                StatusBadge(status: .excluded, tries: row.progress.tries).frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
-    }
-
-    private func card(details: String, stackStatus: Bool) -> some View {
-        let p = row.product
-        return ProductCard(productId: p.id, name: p.name, onTap: onTap, liked: row.liked,
-                    supporting: {
-                        VStack(alignment: .leading, spacing: 8) {
-                            if row.reaction && !row.progress.status.needsAttention {
-                                StatusBadge(status: .reaction, tries: row.progress.tries)
-                            }
-                            if !details.isEmpty { Text(details).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted) }
-                            if row.progress.status.needsAttention { StatusBadge(status: row.progress.status, tries: row.progress.tries) }
-                            if stackStatus { regularStatus }
-                        }
-                    },
-                    trailing: {
-                        if !stackStatus { regularStatus.fixedSize() }
-                        Chevron().accessibilityHidden(true)
-                    },
-                    footer: { EmptyView() })
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }

@@ -81,23 +81,12 @@ struct ProductView: View {
         let childAllergies = product.allergenIds
             .filter { child?.profile.knownAllergens.contains($0) == true }
             .compactMap { id in catalog.allergens.first { $0.id == id }?.name.lowercased(with: UiLocale.locale) }
-        let facts = [product.isCustom ? L.s("product_custom_note") : L.s("catalog_age", product.minAgeMonths),
-                     product.isAllergen ? L.s("catalog_allergen", product.allergens.joined(separator: ", ")) : nil].compactMap { $0 }
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 18) {
                 ProductThumb(productId: product.id, name: product.name, size: 72)
                 VStack(alignment: .leading, spacing: 10) {
                     Text(product.name).font(AppFont.headlineMedium).foregroundStyle(AppColors.ink)
-                    ViewThatFits(in: .horizontal) {
-                        HStack {
-                            Text(facts.joined(separator: " · ")).fixedSize()
-                            StatusBadge(status: progress.status, tries: progress.tries)
-                        }
-                        VStack(alignment: .leading) {
-                            Text(facts.joined(separator: " · "))
-                            StatusBadge(status: progress.status, tries: progress.tries)
-                        }
-                    }.font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
+                    ProductFacts(product: product, progress: progress, header: true)
                 }
             }
             if !childAllergies.isEmpty {
@@ -112,12 +101,15 @@ struct ProductView: View {
                 }
             }
             if !product.description.isEmpty { InfoCard(title: L.s("product_about"), text: product.description) }
+            if product.isAllergen {
+                InfoCard(title: L.s(product.allergens.count == 1 ? "allergen_badge" : "custom_allergens"),
+                         text: product.allergens.joined(separator: ", "))
+            }
             if !product.firstServing.isEmpty { InfoCard(title: L.s("product_first_serving"), text: product.firstServing) }
 
             if AssistantPilot.enabled {
                 AppButton(L.s("assistant_serving"), kind: .soft) {
-                        nav.open(.assistant(productId: product.id))
-                        Analytics.track(.assistantOpened(source: .product))
+                    app.assistant = AssistantPresentation(source: .product, productId: product.id)
                     }
             }
 
@@ -140,9 +132,7 @@ struct ProductView: View {
             .fixedSize(horizontal: false, vertical: true)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
 
-            SectionTitle(text: L.s("product_tries")) {
-                Text(L.s("series_of", progress.tries, FeedingRules.seriesTarget)).font(AppFont.titleSmall).foregroundStyle(AppColors.inkMuted)
-            }
+            SectionTitle(L.s("product_tries"))
             if own.isEmpty {
                 Text(L.s("product_no_tries")).font(AppFont.bodyLarge).foregroundStyle(AppColors.inkMuted)
             } else {
@@ -168,20 +158,19 @@ private struct InfoCard: View {
 
 /// Одна проба: дата и время, количество, реакция эмодзи. Тап — редактирование.
 private struct TryRow: View {
-    @Environment(AppContainer.self) private var app
     let entry: DiaryEntry
     let onTap: () -> Void
     var body: some View {
         let meta = [entry.time.map(UiLocale.time), entry.amount.map(Labels.label)].compactMap { $0 }
-        AppCard(padding: EdgeInsets(top: 16, leading: 20, bottom: 16, trailing: 20), onTap: onTap) {
+        AppCard(padding: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16), onTap: onTap) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(Labels.dayTitle(entry.date, withYear: false)).font(AppFont.titleMedium).foregroundStyle(AppColors.ink)
-                    if !meta.isEmpty { Text(meta.joined(separator: " · ")).font(AppFont.bodyMedium).foregroundStyle(AppColors.inkMuted) }
+                    EntryMetadata(text: meta.joined(separator: " · "), photos: entry.photos)
                 }
                 Spacer()
-                EntryPhotoBadge(store: app.photos, photos: entry.photos)
-                ReactionArt(value: entry.reaction)
+                if entry.isTrial { ReactionArt(value: entry.reaction) }
+                Chevron()
             }
         }
     }

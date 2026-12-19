@@ -21,6 +21,8 @@ struct ApiError: Error, Equatable {
     let status: Int?
     let message: String
     let code: String?
+    var resetAt: String?
+    var remainingTokens: Int?
 
     var isNetwork: Bool { status == nil }
     var isAccountDeleted: Bool { status == 410 && code == ApiCodes.accountDeleted }
@@ -115,7 +117,11 @@ final class ApiClient: @unchecked Sendable {
         if Self.offline { return .failure(ApiError(status: nil, message: "debug_offline", code: nil)) }
         var request = URLRequest(url: root.appendingPathComponent(path))
         request.httpMethod = method
-        if path == "assistant/chat" { request.setValue("2", forHTTPHeaderField: "X-Assistant-Algorithm-Version") }
+        if path == "assistant/chat" {
+            request.setValue("2", forHTTPHeaderField: "X-Assistant-Algorithm-Version")
+            request.setValue("today-recommendation", forHTTPHeaderField: "X-Assistant-Capabilities")
+            request.setValue("1", forHTTPHeaderField: "X-Assistant-Follow-Ups")
+        }
         request.timeoutInterval = 30
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if path == "auth/anonymous" || path == "auth/email" {
@@ -143,9 +149,16 @@ final class ApiClient: @unchecked Sendable {
 
     /// Тело ошибки сервера: `{error, code}`.
     static func parseError(_ status: Int, _ data: Data) -> ApiError {
-        struct Body: Decodable { let error: String?; let message: String?; let code: String? }
-        let body = try? JSONDecoder().decode(Body.self, from: data)
-        return ApiError(status: status, message: body?.error ?? body?.message ?? "HTTP \(status)", code: body?.code)
+        struct Body: Decodable {
+            let error: String?
+            let message: String?
+            let code: String?
+            let resetAt: String?
+            let remainingTokens: Int?
+        }
+        let body = try? Self.decoder.decode(Body.self, from: data)
+        return ApiError(status: status, message: body?.error ?? body?.message ?? "HTTP \(status)", code: body?.code,
+                        resetAt: body?.resetAt, remainingTokens: body?.remainingTokens)
     }
 }
 
