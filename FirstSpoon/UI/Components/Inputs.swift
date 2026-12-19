@@ -76,7 +76,7 @@ struct ChoiceTile: View {
             let horizontal = illustration?.hasPrefix("ic_entry_") == true && minHeight == 56
             let layout = horizontal ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
             layout {
-                if let icon { Image(icon).resizable().scaledToFit().frame(width: 32, height: 32).foregroundStyle(iconColor).accessibilityHidden(true) }
+                if let icon { Image(icon).foregroundStyle(iconColor).accessibilityHidden(true) }
                 else if let portrait { SharedArt(name: portrait).frame(width: 64, height: 64) }
                 else if let illustration { Image(illustration).resizable().scaledToFit().frame(width: horizontal ? 30 : 36, height: horizontal ? 30 : 36) }
                 else if let emoji { Text(emoji).font(.system(size: 34)) }
@@ -140,8 +140,10 @@ struct ChoiceRow: View {
                         }
                     }
                     if let icon {
-                        Image(icon).resizable().scaledToFit().frame(width: 32, height: 32)
-                            .foregroundStyle(iconColor).accessibilityHidden(true)
+                        Image(icon).foregroundStyle(iconColor)
+                            .frame(width: 40, height: 40)
+                            .background(AppColors.background, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            .accessibilityHidden(true)
                     }
                     if let emoji { Text(emoji).font(.system(size: 32)).accessibilityHidden(true) }
                     VStack(alignment: .leading, spacing: 4) {

@@ -84,13 +84,13 @@ enum AppFont {
 struct AppTextStyle {
     let size: CGFloat
     let line: CGFloat
-    let weight: CGFloat
+    let font: UIFont
     let tracking: CGFloat
 
     private init(_ size: CGFloat, _ line: CGFloat, _ weight: CGFloat, _ tracking: CGFloat = 0) {
         self.size = size
         self.line = line
-        self.weight = weight
+        self.font = AppFont.uiFont(size, weight)
         self.tracking = tracking
     }
 
@@ -108,8 +108,6 @@ struct AppTextStyle {
     static let labelSmall = Self(12, 15, 600)
     static let caption = Self(12, 15, 400)
     static let calendarNumber = Self(10, 12, 600)
-
-    var font: UIFont { AppFont.uiFont(size, weight) }
 
     var relativeTo: Font.TextStyle {
         switch size {
@@ -133,7 +131,7 @@ private struct AppTextModifier: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        let font = AppFont.uiFont(size, style.weight)
+        let font = size == style.size ? style.font : style.font.withSize(size)
         let line = size * style.line / style.size
         let text = content.font(Font(font)).tracking(size * style.tracking)
         if #available(iOS 26, *) {

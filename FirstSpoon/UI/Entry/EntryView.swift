@@ -258,24 +258,32 @@ struct DateTimeSheet: View {
     @Binding var time: LocalTime
     let onDone: () -> Void
 
+    @State private var draft: Date?
+    @ScaledMetric(relativeTo: .title3) private var headerHeight: CGFloat = 24
+
     var body: some View {
-        let combined = Binding<Date>(
-            get: { Calendar.current.date(from: DateComponents(year: date.year, month: date.month, day: date.day, hour: time.hour, minute: time.minute)) ?? Date() },
-            set: { d in
-                date = .today(d)
-                let c = Calendar.current.dateComponents([.hour, .minute], from: d)
-                time = LocalTime(c.hour ?? 12, c.minute ?? 0)
-            })
-        VStack(spacing: 16) {
-            DatePicker("", selection: combined, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
-                .datePickerStyle(.graphical)
+        let initial = Calendar.current.date(from: DateComponents(
+            year: date.year, month: date.month, day: date.day, hour: time.hour, minute: time.minute)) ?? Date()
+        let selection = Binding(get: { draft ?? initial }, set: { draft = $0 })
+        VStack(spacing: 10) {
+            Text(L.s("entry_datetime")).appText(.titleLarge)
+                .multilineTextAlignment(.center)
+            DatePicker(L.s("entry_datetime"), selection: selection, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
+                .datePickerStyle(.wheel)
                 .labelsHidden()
                 .environment(\.locale, UiLocale.locale)
-            AppButton(L.s("ok"), action: onDone)
+            AppButton(L.s("onb_done")) {
+                let picked = min(selection.wrappedValue, Date())
+                date = .today(picked)
+                let c = Calendar.current.dateComponents([.hour, .minute], from: picked)
+                time = LocalTime(c.hour ?? 12, c.minute ?? 0)
+                onDone()
+            }
+            .padding(.horizontal, screenPadding)
         }
-        .padding(screenPadding)
-        .presentationDetents([.large])
-        .presentationBackground(AppColors.background)
+        .presentationDetents([.height(338 + headerHeight)])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(AppColors.surface)
     }
 }
 

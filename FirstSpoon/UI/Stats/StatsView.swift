@@ -4,16 +4,14 @@ import FirstSpoonCore
 /// Состояние экрана статистики — чистая функция дневника и каталога (порт Android `StatsViewModel`).
 struct StatsState {
     let stats: FeedingStats.Stats
-    private let names: [String: String]
+    private let products: [String: Product]
 
     @MainActor init(diary: DiaryRepository, catalog: Catalog, date: LocalDate = .today()) {
         stats = FeedingStats.build(entries: diary.entries, marks: diary.marks, today: date)
-        names = Dictionary(catalog.products.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+        products = catalog.productsById
     }
 
-    func name(_ id: String) -> String { names[id] ?? id }
-
-
+    func name(_ id: String) -> String { products[id]?.name ?? id }
 }
 
 /// Другой взгляд на дневник: сколько продуктов в меню, какие месяцы шли пробы и на что была реакция.
@@ -23,11 +21,12 @@ struct StatsView: View {
     @Environment(Navigator.self) private var nav
 
     var body: some View {
-        let state = StatsState(diary: app.diary, catalog: app.catalog.catalog)
+        let today = LocalDate.today()
+        let state = StatsState(diary: app.diary, catalog: app.catalog.catalog, date: today)
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            LazyVStack(alignment: .leading, spacing: 14) {
                 let known = Set(state.stats.introduced)
-                let entries = app.diary.entries.filter { $0.isTrial && $0.date <= .today() }
+                let entries = app.diary.entries.filter { $0.isTrial && $0.date <= today }
                 let allergens = Set(known.flatMap { app.catalog.catalog.productsById[$0]?.allergenIds ?? [] })
                 AppCard(spacing: 14) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -63,13 +62,15 @@ struct StatsView: View {
     }
     private func categoryGrid(_ groups: [MenuGroup]) -> some View {
         let columns = typeSize >= .xxLarge ? 1 : 2
-        return Grid(horizontalSpacing: 8, verticalSpacing: 8) {
-            ForEach(Array(stride(from: 0, to: groups.count, by: columns)), id: \.self) { start in
+        // Каждая пара — отдельная строка LazyVStack. Высоту выравниваем только внутри пары.
+        return ForEach(Array(stride(from: 0, to: groups.count, by: columns)), id: \.self) { start in
+            Grid(horizontalSpacing: 8) {
                 GridRow {
                     ForEach(groups[start..<min(start + columns, groups.count)]) { group in
                         AppCard(padding: EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12),
                                 onTap: { nav.open(.category(group.id)) }) { MenuProgress(group: group) }
                     }
+                    if start + columns > groups.count { Color.clear.frame(height: 0) }
                 }
             }
         }
@@ -138,6 +139,8 @@ private struct CalendarCard: View {
                 }
             }
         }
+        .appText(.calendarNumber)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .padding(.top, 12)
         FlowLayout(spacing: 14, rowSpacing: 8) {
             LegendDot(color: AppColors.primary, label: L.s("stats_chart_legend_tries"))
@@ -177,7 +180,6 @@ private struct CalendarCard: View {
         let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         VStack(spacing: 0) {
             Text("\(cell.date.day)")
-                .appText(.calendarNumber)
                 .foregroundStyle(reaction ? AppColors.alert : AppColors.inkMuted)
                 .padding(.top, 4)
             Spacer(minLength: 0)
@@ -186,7 +188,6 @@ private struct CalendarCard: View {
                     ProductThumb(productId: productId, name: name(productId), size: 24, background: nil)
                     if bar.tries > 1 {
                         Text("+\(bar.tries - 1)")
-                            .appText(.calendarNumber)
                             .foregroundStyle(AppColors.surface)
                             .padding(.horizontal, 3)
                             .background(AppColors.primary, in: Capsule())
@@ -196,7 +197,6 @@ private struct CalendarCard: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .frame(minHeight: 40)
         .background(shape.fill(reaction ? AppColors.alertSoft : AppColors.surfaceSoft))
         .overlay {

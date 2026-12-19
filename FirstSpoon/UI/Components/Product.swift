@@ -113,7 +113,7 @@ struct StatusBadge: View {
             Badge(text: L.s(status == .reaction ? "status_reaction" : "status_allergy"),
                   color: AppColors.alert, background: AppColors.alertSoft, icon: "ic_warning_fill")
         case .excluded:
-            Badge(text: L.s("status_excluded"), color: AppColors.inkMuted, background: AppColors.neutralSoft, icon: "ic_ban")
+            Badge(text: L.s("status_excluded"), color: AppColors.inkMuted, background: AppColors.neutralSoft, icon: "ic_ban_fill")
         }
     }
 }

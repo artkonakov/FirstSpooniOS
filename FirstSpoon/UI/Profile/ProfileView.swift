@@ -188,7 +188,8 @@ struct ChildEditView: View {
         .onDisappear { photo?.discard() }
         .sheet(isPresented: $pickDate) {
             VStack(spacing: 16) {
-                BirthDatePicker(value: $birthDate, name: name)
+                BirthDatePicker(value: $birthDate)
+                if let birthDate { BirthDateFeedback(date: birthDate, name: name, sex: sex) }
                 AppButton(L.s("ok")) { pickDate = false }
             }
             .padding(screenPadding)

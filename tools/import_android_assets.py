@@ -60,7 +60,8 @@ def main():
         "ic_checkbox_checked_fill": "checkbox-checked-fill",
         "ic_clock_check_fill": "clock-check-fill",
         "ic_arrow_back": "arrow-back-fill",
-        "ic_ban": "ban-fill",
+        "ic_ban": "ban",
+        "ic_ban_fill": "ban-fill",
         "ic_check_circle_fill": "check-circle-fill",
         "ic_chevron_down": "chevron-down-fill",
         "ic_chevron_left": "chevron-left-fill",
@@ -115,15 +116,7 @@ def main():
     icons_dir = xcassets / "Icons"
     # В Icons также хранятся собственные SVG чата, которых нет в android/icons.
     write_json(icons_dir / "Contents.json", {"info": {"author": "xcode", "version": 1}})
-    for ic_name, src in icon_sources.items():
-        imageset = icons_dir / f"{ic_name}.imageset"
-        imageset.mkdir(parents=True, exist_ok=True)
-        shutil.copy(src, imageset / f"{ic_name}.svg")
-        write_json(imageset / "Contents.json", {
-            "images": [{"filename": f"{ic_name}.svg", "idiom": "universal"}],
-            "info": {"author": "xcode", "version": 1},
-            "properties": {"template-rendering-intent": "template", "preserves-vector-representation": True},
-        })
+    import_icons(icons_dir, icon_sources)
 
     ru = read_strings(main_src / "res/values/strings.xml")
     en_xml = main_src / "res/values-en/strings.xml"
@@ -146,6 +139,47 @@ def main():
         sys.exit(f"Нет английского перевода: {', '.join(missing)} — добавьте в tools/strings.en.json")
     write_xcstrings(APP / "Localizable.xcstrings", ru, en)
     print(f"catalog.json, {count} product images, strings, font{', icon' if icon else ''} → {APP}")
+
+
+def mark_svg(drawable: Path, size: int) -> str:
+    """Xcode растеризует SVG mask. У отметок вырез целиком внутри силуэта — переносим его в сам контур."""
+    group = ET.parse(drawable).getroot().find("group")
+    android = "{http://schemas.android.com/apk/res/android}"
+    shape = group.find("path")
+    outline = shape.attrib[android + "pathData"]
+    stroke = shape.attrib[android + "strokeWidth"]
+    clip = group.find("clip-path").attrib[android + "pathData"]
+    # Android обрезает по прямоугольнику 24×24 с отверстиями. Для evenodd нужны только отверстия.
+    holes = clip.partition("Z")[2]
+    if not holes.startswith("M"):
+        raise ValueError(f"Не найден внутренний контур в {drawable}")
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 24 24">\n'
+        f'  <path fill="#000" fill-rule="evenodd" d="{outline}{holes}"/>\n'
+        f'  <path fill="none" stroke="#000" stroke-width="{stroke}" stroke-linejoin="round" d="{outline}"/>\n'
+        '</svg>\n'
+    )
+
+
+def import_icons(icons_dir, icon_sources):
+    # Для плиток компилируем SVG сразу в 32 pt. В строках и бейджах остаются исходные 24 pt.
+    tiles = {name + "_32": icon_sources[name] for name in ("ic_ban", "ic_check_circle_fill", "ic_warning_fill")}
+    for ic_name, src in {**icon_sources, **tiles}.items():
+        imageset = icons_dir / f"{ic_name}.imageset"
+        imageset.mkdir(parents=True, exist_ok=True)
+        svg = src.read_text(encoding="utf-8")
+        base = ic_name.removesuffix("_32")
+        if base in ("ic_check_circle_fill", "ic_warning_fill"):
+            drawable = src.parent.parent / "app/src/main/res/drawable" / f"{base}.xml"
+            svg = mark_svg(drawable, 32 if ic_name != base else 24)
+        elif ic_name.endswith("_32"):
+            svg = svg.replace('width="24" height="24"', 'width="32" height="32"', 1)
+        (imageset / f"{ic_name}.svg").write_text(svg, encoding="utf-8")
+        write_json(imageset / "Contents.json", {
+            "images": [{"filename": f"{ic_name}.svg", "idiom": "universal"}],
+            "info": {"author": "xcode", "version": 1},
+            "properties": {"template-rendering-intent": "template", "preserves-vector-representation": True},
+        })
 
 
 def import_product_vectors(android: Path, xcassets: Path) -> int:

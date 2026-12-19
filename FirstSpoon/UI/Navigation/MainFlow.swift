@@ -25,13 +25,18 @@ enum Route: Hashable {
 @MainActor @Observable
 final class Navigator {
     let id = UUID()
-    var path: [Route] = []
-    var protectsDraft: Bool {
-        path.contains { route in
-            switch route {
-            case .entry, .assistantTrial, .recipeMeal, .child, .customProduct, .editCustomProduct, .readiness, .linkEmail, .authCode: return true
-            default: return false
+    // MainFlow наблюдает только за наличием черновика. Обычный push не должен
+    // перестраивать все вкладки из-за чтения path в обработчике уведомлений.
+    private(set) var protectsDraft = false
+    var path: [Route] = [] {
+        didSet {
+            let protected = path.contains { route in
+                switch route {
+                case .entry, .assistantTrial, .recipeMeal, .child, .customProduct, .editCustomProduct, .readiness, .linkEmail, .authCode: return true
+                default: return false
+                }
             }
+            if protected != protectsDraft { protectsDraft = protected }
         }
     }
     func open(_ r: Route) { path.append(r) }

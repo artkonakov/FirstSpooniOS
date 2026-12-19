@@ -48,8 +48,8 @@ enum OnboardingStep: Hashable {
         switch self {
         case .goals: return (L.s("onb_goals_title"), L.s("onb_goals_subtitle"))
         case .solids: return (L.s("onb_solids_title"), "")
-        case .name: return (L.s("onb_name_title"), L.s("onb_name_subtitle"))
-        case .sex: return (L.s("onb_sex_title"), L.s("onb_sex_subtitle"))
+        case .name: return (L.s("onb_name_title"), "")
+        case .sex: return (L.s("onb_sex_title"), "")
         case .birthDate: return (L.s("onb_birth_title"), L.s("onb_birth_subtitle"))
         case .knownFoods: return ("", L.s("onb_known_subtitle"))
         case .question(let q): return (Labels.title(q), Labels.subtitle(q))
@@ -109,8 +109,6 @@ final class OnboardingViewModel {
     let allergens: [Allergen]
     /// Основные продукты для шага «уже ест»: id → название.
     let knownFoodChoices: [(String, String)]
-    /// Фото ребёнка (по желанию, на шаге с именем).
-    let photo: PhotoDraft
 
     init(diary: DiaryRepository, catalog: CatalogRepository, store: OnboardingStore, tokens: TokenStore) {
         self.tokens = tokens
@@ -142,7 +140,6 @@ final class OnboardingViewModel {
             knownFoods = draft.known.intersection(knownFoodChoices.map { $0.0 })
             resume = draft.step.flatMap { key in OnboardingStep.all.firstIndex { $0.key == key } } ?? min(max(draft.index, 0), OnboardingStep.all.count - 1)
         }
-        photo = PhotoDraft(store: diary.photos, original: child?.photo)
         selectedGoals = Set((profile.answers["feeding_goals"] ?? "").split(separator: ",").map(String.init))
         solids = profile.answers["solids_started"].flatMap(Bool.init)
         selectedGoals.formIntersection(Self.goals)
@@ -210,10 +207,9 @@ final class OnboardingViewModel {
                 profile.feedingReadiness.flatMap(FeedingReadiness.Result.init(rawValue:))
             let base = updatedProfile
             let id = try diary.saveChild(id: childId, name: name, birthDate: birthDate, sex: sex,
-                                         profile: base.feedingReadiness == nil ? base.withReadiness("pending") : base, photo: .some(photo.current),
+                                         profile: base.feedingReadiness == nil ? base.withReadiness("pending") : base,
                                          addKnown: knownFoods.subtracting(inDiary).subtracting(knownBefore),
                                          removeKnown: knownBefore.subtracting(knownFoods))
-            _ = photo.commit()
             diary.selectChild(id)
             Analytics.track(.onboardingCompleted(readiness: readiness, knownFoods: knownFoods.count))
             for goal in Self.goals where selectedGoals.contains(goal) { Analytics.track(.onboardingOptionSaved(option: .goal(goal))) }
@@ -298,9 +294,14 @@ struct OnboardingStepView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .bottomAction {
-            AppButton(L.s(isLast ? "onb_done" : "onb_next"), enabled: model.canContinue(step), loading: model.saving, action: next)
-                .padding(.horizontal, screenPadding)
-                .padding(.vertical, 12)
+            VStack(spacing: 14) {
+                if step == .birthDate, let date = model.birthDate {
+                    BirthDateFeedback(date: date, name: model.name, sex: model.sex)
+                }
+                AppButton(L.s(isLast ? "onb_done" : "onb_next"), enabled: model.canContinue(step), loading: model.saving, action: next)
+            }
+            .padding(.horizontal, screenPadding)
+            .padding(.vertical, 12)
         }
         .appScreen()
         .navigationBarTitleDisplayMode(.inline)
@@ -363,7 +364,6 @@ struct OnboardingStepView: View {
             AppTextField(text: Binding(get: { model.name }, set: { model.name = String($0.prefix(40)) }),
                          placeholder: L.s("child_name"), capitalization: .words,
                          onSubmit: { if model.canContinue(step) { next() } })
-            PhotoPickerField(draft: model.photo, placeholder: AnyView(ChildAvatarPlaceholder(sex: model.sex, size: 96)))
         case .sex:
             HStack(spacing: 12) {
                 ForEach(Sex.allCases, id: \.self) { sex in
@@ -374,7 +374,7 @@ struct OnboardingStepView: View {
                 }
             }.fixedSize(horizontal: false, vertical: true)
         case .birthDate:
-            BirthDatePicker(value: $model.birthDate, name: model.name)
+            BirthDatePicker(value: $model.birthDate)
         case .knownFoods:
             FlowLayout(spacing: 8) {
                 ForEach(model.knownFoodChoices, id: \.0) { id, label in
@@ -420,31 +420,67 @@ struct QuestionInput: View {
     }
 }
 
-/// Встроенный календарь + подпись с возрастом. Будущие даты недоступны; открывается на полгода назад.
-struct BirthDatePicker: View {
-    @Binding var value: LocalDate?
+struct BirthDateFeedback: View {
+    let date: LocalDate
     let name: String
+    let sex: Sex?
 
     var body: some View {
         let today = LocalDate.today()
-        VStack(alignment: .leading, spacing: 16) {
-            if let value {
-                Text(Labels.ageText(Child(id: "", name: name, birthDate: value)))
-                    .appText(.titleLarge).foregroundStyle(AppColors.primary)
-            }
-            AppCard(padding: EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)) {
-                DatePicker("", selection: Binding(
-                    get: { (value ?? today.minusMonths(6)).toDate() },
-                    set: { value = LocalDate.today($0) }),
-                           in: today.minusMonths(48).toDate()...today.toDate(), displayedComponents: .date)
-                    .datePickerStyle(.wheel)
-                    .labelsHidden()
-                    .environment(\.locale, UiLocale.locale)
-                    .tint(AppColors.primary)
+        Text(date > today ? L.s("onb_birth_date_in_future") : age(today))
+            .appText(.bodyMedium)
+            .foregroundStyle(date > today ? AppColors.alert : AppColors.inkMuted)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+    }
+
+    private func age(_ today: LocalDate) -> String {
+        let total = date.monthsUntil(today)
+        let years = total / 12, months = total % 12
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let dative = UiLocale.language == .ru && !trimmed.isEmpty
+            ? NameCases.inflect(trimmed, sex: sex, case: .dative) : nil
+        let age: String
+        if total == 0 {
+            guard dative != nil else { return L.s("onb_birth_age_newborn") }
+            age = L.s("onb_birth_age_under_month")
+        } else if years == 0 {
+            age = L.plural("months", months, months)
+        } else {
+            let yearText = L.plural("onb_birth_age_years", years, years)
+            if months == 0 {
+                age = yearText
+            } else {
+                let monthText = L.plural("months", months, months)
+                guard dative != nil else { return L.s("onb_birth_age_mixed", yearText, monthText) }
+                age = L.s("onb_birth_age_year_and_month", yearText, monthText)
             }
         }
+        if let dative { return L.s("onb_birth_age_named", dative, age) }
+        return L.s("onb_birth_age", age)
+    }
+}
+
+/// Будущие даты недоступны. При первом открытии предлагаем дату полгода назад.
+struct BirthDatePicker: View {
+    @Binding var value: LocalDate?
+
+    var body: some View {
+        let today = LocalDate.today()
+        let initial = today.minusMonths(6)
+        AppCard(padding: EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)) {
+            DatePicker(L.s("child_birth_date"), selection: Binding(
+                get: { (value ?? initial).toDate() },
+                set: { value = LocalDate.today($0) }),
+                       in: min(value ?? initial, today.minusMonths(48)).toDate()...today.toDate(), displayedComponents: .date)
+                .datePickerStyle(.wheel)
+                .labelsHidden()
+                .environment(\.locale, UiLocale.locale)
+                .tint(AppColors.primary)
+        }
         .onAppear {
-            if value == nil { value = today.minusMonths(6) }
+            if value == nil { value = initial }
         }
     }
 }

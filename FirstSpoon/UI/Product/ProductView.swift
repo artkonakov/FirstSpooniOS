@@ -125,7 +125,7 @@ struct ProductView: View {
                     if useRows {
                         ChoiceRow(label: L.s(label), selected: mark == m, icon: icon, iconColor: color, action: toggle)
                     } else {
-                        ChoiceTile(label: L.s(label), selected: mark == m, icon: icon, iconColor: color, action: toggle)
+                        ChoiceTile(label: L.s(label), selected: mark == m, icon: icon + "_32", iconColor: color, action: toggle)
                     }
                 }
             }
