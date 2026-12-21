@@ -94,22 +94,17 @@ final class DiaryRepository {
         let oldPhoto = record.photo
         if case .some(let newPhoto) = photo { record.photo = newPhoto }
         record.updatedAt = now
-        let addedCount = try db.dbQueue.write { db in
+        try db.dbQueue.write { db in
             try record.save(db)
-            var count = 0
             for product in addKnown {
-                if try Self.updateProductRow(db, childId: record.id, productId: product, now: now, onlyIf: { $0.status == nil },
-                                             { $0.status = ProductMark.known.rawValue }) {
-                    count += 1
-                }
+                try Self.updateProductRow(db, childId: record.id, productId: product, now: now, onlyIf: { $0.status == nil },
+                                         { $0.status = ProductMark.known.rawValue })
             }
             for product in removeKnown {
                 try Self.updateProductRow(db, childId: record.id, productId: product, now: now,
                                           onlyIf: { $0.status == ProductMark.known.rawValue }) { $0.status = nil }
             }
-            return count
         }
-        for _ in 0..<addedCount { Analytics.track(.productMarked(mark: .known)) }
         if oldPhoto != record.photo {
             photos.delete(oldPhoto)
             if record.photo != nil { Analytics.track(.childPhotoSet) }

@@ -8,13 +8,25 @@
 Платформа видна в разрезе «ОС». В Android RuStore Pay дополнительно отправляет `purchase_cancelled`,
 `purchase_revenue` (In-App Revenue) и `restore_finished`. События покупки Android также включают канал сборки
 в поле `store`. Интеграция StoreKit на iOS ещё не подключена.
-На iOS после анкеты сразу открывается главная. Событие paywall_opened означает показ шторки Плюса, покупок в приложении нет. Подтверждение регистрации учитываем один раз на установку после сохранения анкеты. Готовность проверяется отдельно. Отправка уведомления на iOS фиксируется при наблюдаемом показе на переднем плане, фоновые показы могут не попасть в отчёт.
+На iOS после анкеты показываем подготовку 5 секунд, затем открываем Главную без шторки. Событие paywall_opened означает показ шторки Плюса, покупок в приложении нет. Подтверждение регистрации учитываем один раз на установку после сохранения анкеты. Готовность проверяется отдельно. Отправка уведомления на iOS фиксируется при наблюдаемом показе на переднем плане, фоновые показы могут не попасть в отчёт.
 
 ## Отличия от Android
 
-В iOS нет экрана оплаты магазина и блока ServingGuideBlock. Поэтому нет событий MAIN_EVENT, trial_started, purchase_cancelled, purchase_revenue, restore_finished, paywall_load_failed, paywall_offer_selected, paywall_skipped и serving_guide_opened.
+В iOS нет экрана оплаты магазина и блока ServingGuideBlock. Поэтому нет событий MAIN_EVENT, trial_started, purchase_cancelled, purchase_revenue, restore_finished, paywall_load_failed, paywall_offer_selected и serving_guide_opened.
 В общем каталоге зарезервированы purchase_started, purchase_completed, purchase_failed и restore_tapped. До подключения StoreKit они не отправляются. У открытия и закрытия Плюса есть source, поля store нет. Памятка feeding_handoff доступна только после записи. Синхронизация доступна во внутренней сборке.
 Для premium_feature_used учитываем действующий доступ в момент отправки вопроса, подтверждения синхронизации, экспорта PDF или открытия закрытой статьи. Бесплатный вопрос не считается использованием Плюса.
+
+## Как проверять конец анкеты
+
+Разделяйте отчёт по ОС и сборке. Считайте уникальных пользователей в пределах одной анкеты. Повтор анкеты снова даёт итоговые события. Одинаковая секунда у нескольких событий сохранения ожидаема.
+
+1. `onboarding_completed` подтверждает сохранение анкеты. `COMPLETED_REGISTRATION` добавляется только при первом сохранении на установке. Цели и другие разрешённые ответы могут дать несколько `onboarding_option_saved`.
+2. В одной анкете с яблоком и брокколи без истории ожидайте одно `onboarding_completed` с `known_foods=2`, `food_apple=true` и `food_broccoli=true`. Если яблоко подставлено из дневника, число остаётся 2, а ключа яблока нет. Пустой выбор даёт 0 без ключей продуктов. Используйте только 19 кодов из FeedingReadiness. Для продуктов анкеты исключите отдельные `onboarding_option_changed`, `onboarding_option_saved` и `product_marked`. Ручная отметка в каталоге сохраняет своё событие.
+3. `onboarding_preparation_started` фиксирует показ подготовки. Через 5 секунд `onboarding_preparation_completed` сообщает направление перехода. Повторное появление того же экрана не должно дублировать события. Отсутствие завершения само по себе не доказывает уход пользователя.
+4. На Android при `destination=paywall` проверяйте следующее `paywall_opened` с `source=onboarding`. При `destination=home` проверяйте `paywall_skipped`. Если тарифы не готовы, причина — `offers_not_ready`. Если Плюс изначально активен или оплата недоступна, пропуск происходит сразу без событий подготовки.
+5. На iOS ожидайте `destination=home`, затем `paywall_skipped` с причиной `unavailable` (нет оплаты), `active` (есть подписка) или `test` (тестовый доступ). Шторка автоматически не открывается. После перезапуска процесса ни одна платформа не повторяет подготовку.
+
+Для проверки используйте логи Debug и тесты каталога. Сравнивая со старыми сборками, учитывайте, что в Android 0.7.1 (15) и предыдущей реализации iOS каждый выбранный продукт давал отдельный `onboarding_option_saved` с `step=known_foods`. В новых сборках долю выбравших брокколи считайте по наличию `food_broccoli=true` среди завершивших анкету.
 
 ## Как устроено
 
@@ -45,7 +57,7 @@
 
 - `product_type` принимает `catalog`, `custom` или `unknown`. `product_id` — только проверенный публичный ключ из каталога. Имена, идентификаторы и свойства своих продуктов запрещены.
 - Для отметок «Аллергия» и «Исключить», снятия отметки и записи реакции ID продукта не передаётся. Значение реакции, симптомы и данные пробы не передаются.
-- `onboarding_option_changed` принимает только `feeding_goals` (код цели), `solids_started` (yes/not_yet), `sex` (male/female), `milk_feeding` (breast/formula/mixed) и `known_foods` (публичный ID предложенного продукта). `selected` означает выбор или снятие. Остальные шаги учитываются в воронке показов без значения ответа.
+- `onboarding_option_changed` принимает только `feeding_goals` (код цели), `solids_started` (yes/not_yet), `sex` (male/female), `milk_feeding` (breast/formula/mixed). `selected` означает выбор или снятие. Остальные шаги учитываются в воронке показов без значения ответа.
 - Действия фоновой синхронизации не пересылают события действий с продуктами. Аналитика пользовательской операции идёт после локального сохранения либо подтверждения сервером.
 
 ### Добавить событие
@@ -101,7 +113,9 @@
 | `account_deleted` | Аккаунт удалён (или «Удалить все данные» у гостя) | — | `AuthRepository.deleteAccount` |
 | `onboarding_step` | Показ текущего шага анкеты, включая восстановленный | `step` = `feeding_goals` / `solids_started` / `name` / `sex` / `birth` / `known_foods` / `q_known_allergens` / `q_eczema` / `q_family_allergy` / `q_milk_feeding` | `OnboardingStack` |
 | `onboarding_back_to_welcome` | «Назад» с первого шага онбординга — снова экран приветствия | — | `AuthRepository.returnToWelcome` |
-| `onboarding_completed` | Онбординг ребёнка пройден | `readiness`: `pending` / `started` / `too_early` / `not_yet` / `check` / `ready`; `known_foods`: сколько основных продуктов отметили (0–19) | `OnboardingViewModel.finish` |
+| `onboarding_preparation_started` | Показали «Готовим рекомендации» | — | `OnboardingPreparation.start` |
+| `onboarding_preparation_completed` | Подготовка завершилась | `destination=home` | `OnboardingStore.prepare` |
+| `onboarding_completed` | Онбординг ребёнка пройден | `readiness`: `pending` / `started` / `too_early` / `not_yet` / `check` / `ready`; `known_foods`: число отмеченных продуктов из 19, включая дневник. `food_<id>=true` только для выбранных вручную | `OnboardingViewModel.finish` |
 | `ready_marked` | Проверка готовности сохранена с результатом «Готов» | — | `ReadinessForm.save` |
 | `child_added` | Добавлен ребёнок (в т.ч. в онбординге) | — | `DiaryRepository.saveChild` |
 | `feeding_handoff` | Памятка после сохранения | `source` = `after_save`, `action` | iOS |
@@ -116,6 +130,7 @@
 | `child_photo_set` | Ребёнку поставлено новое фото (редактор или онбординг) | — | `DiaryRepository.saveChild` |
 | `custom_product_photo_set` | Своему продукту поставлено новое фото | `product_type: custom` | `CatalogRepository.add/updateCustomProduct` |
 | `network_blocked_shown` | Показан блокирующий экран «Нет доступа к интернету» (запрет сети для приложения) | — | `NetworkAccessMonitor` |
+| `paywall_skipped` | Переход на Главную после анкеты без оплаты | `reason` — unavailable, active или test | `OnboardingViewModel.finish` |
 | `paywall_opened` | Открыта шторка Плюса | source | `PlusSheet` |
 | `purchase_started` | Нажата кнопка оформления подписки (на iOS пока нет) | `product`: ID тарифа | — |
 | `purchase_completed` | Магазин подтвердил покупку (на iOS пока нет) | `product`: ID тарифа | — |
@@ -152,7 +167,7 @@
 | `product_favorite_changed` | Изменено избранное продукта | `product_type`, `product_id` публичного каталога, `liked` | `DiaryRepository` |
 | `product_mark_removed` | Снята ручная отметка продукта | `product_type`; ID отсутствует | `DiaryRepository` |
 | `custom_product_deleted` | Свой продукт удалён | `product_type: custom` | `CatalogRepository` |
-| `onboarding_option_changed` | Выбран или снят допустимый вариант анкеты | `step`, `option`, `selected` для целей, знакомства с прикормом, пола, типа питания и отмеченных продуктов каталога | `OnboardingViewModel` |
+| `onboarding_option_changed` | Выбран или снят допустимый вариант анкеты | `step`, `option`, `selected` для целей, знакомства с прикормом, пола, типа питания | `OnboardingViewModel` |
 
 Автоматически: сессии, падения, версия и сборка приложения, окружение `store` = `appstore`.
 

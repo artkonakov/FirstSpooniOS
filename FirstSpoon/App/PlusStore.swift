@@ -19,6 +19,12 @@ final class PlusStore {
         if origin != "home" && origin != "profile" && origin != "assistant" { Analytics.track(.premiumFeatureLocked(feature: origin)) }
         presented = true
     }
+    /// Пока на iOS нет оплаты, шторка входа доступна только по явному действию.
+    var onboardingSkipReason: AnalyticsEvent.PaywallSkip {
+        guard entitled else { return .unavailable }
+        return access.analyticsAccess(at: Date()) == "test" ? .test : .active
+    }
+
     var visible: Bool { PaidAccess.allowed() }
     var entitled: Bool { visible && access.isActive(max(now, Date())) }
 

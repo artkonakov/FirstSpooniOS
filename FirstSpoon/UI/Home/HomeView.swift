@@ -85,6 +85,7 @@ struct HomeState {
 }
 
 struct HomeView: View {
+    @Environment(\.mainVisible) private var mainVisible
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppContainer.self) private var app
     @Environment(Navigator.self) private var nav
@@ -99,7 +100,9 @@ struct HomeView: View {
                     RecommendationCard(rec: rec, catalog: app.catalog.catalog,
                         onOpenProduct: { Analytics.track(.recommendationOpened); nav.open(.product($0)) },
                         onOther: { app.recommendations.skip($0) })
-                        .onAppear { if state.entryProductId != nil { Analytics.track(.recommendationShown) } }
+                        .onChange(of: mainVisible, initial: true) {
+                            if mainVisible, state.entryProductId != nil { Analytics.track(.recommendationShown) }
+                        }
                 }
                 if let child = app.diary.activeChild,
                    state.notReady || ((1...2).contains(tried) && child.profile.feedingReadiness != "ready") {
@@ -120,7 +123,9 @@ struct HomeView: View {
                             Spacer()
                             Chevron()
                         }
-                    }.onAppear { Analytics.track(.readinessAction(action: "preparation_shown")) }
+                    }.onChange(of: mainVisible, initial: true) {
+                        if mainVisible { Analytics.track(.readinessAction(action: "preparation_shown")) }
+                    }
                 }
                 SectionTitle(L.s("home_today"))
                     ForEach(state.todayRecords) { record in

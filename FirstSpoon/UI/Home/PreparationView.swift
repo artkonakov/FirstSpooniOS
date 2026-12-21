@@ -75,6 +75,7 @@ struct MilestoneSwitch: View {
 }
 
 struct ReadinessOverview: View {
+    @Environment(\.mainVisible) private var mainVisible
     let child: Child
     let count: Int
     let open: () -> Void
@@ -100,7 +101,9 @@ struct ReadinessOverview: View {
             }
             AppButton(L.s(code != nil ? "rc_result" : early ? "rc_date" : "rc_check"), kind: .soft, action: open)
         }.appText(.bodyLarge)
-        .onAppear { Analytics.track(.readinessAction(action: "card_shown")) }
+        .onChange(of: mainVisible, initial: true) {
+            if mainVisible { Analytics.track(.readinessAction(action: "card_shown")) }
+        }
         if code == "too_early" { MilestoneSwitch(child: child) }
     }
 }

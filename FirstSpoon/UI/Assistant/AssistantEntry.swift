@@ -11,6 +11,7 @@ extension View {
 
 private struct AssistantEntry: View {
     @Environment(AppContainer.self) private var app
+    @Environment(\.mainVisible) private var mainVisible
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     // Общий флаг для всех вкладок до завершения процесса.
     @MainActor private static var played = false
@@ -37,8 +38,8 @@ private struct AssistantEntry: View {
                     .opacity(opacity).allowsHitTesting(false).accessibilityHidden(true)
             }
         }
-        .task {
-            guard !Self.played else { return }
+        .task(id: mainVisible) {
+            guard mainVisible, !Self.played else { return }
             Self.played = true
             guard !reduceMotion else { return }
             glowing = true

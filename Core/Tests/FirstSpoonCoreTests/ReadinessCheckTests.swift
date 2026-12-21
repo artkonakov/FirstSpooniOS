@@ -34,7 +34,7 @@ final class ReadinessCheckTests: XCTestCase {
             let result = FeedingReadiness.current(birthDate: today.minusMonths(6), profile: pending, started: started, today: today)
             XCTAssertEqual(FeedingReadiness.canOfferNewFoods(result), started)
         }
-        XCTAssertEqual(AnalyticsEvent.onboardingCompleted(readiness: nil, knownFoods: 0).params["readiness"], .string("pending"))
+        XCTAssertEqual(AnalyticsEvent.onboardingCompleted(readiness: nil, knownFoods: [], inDiary: []).params["readiness"], .string("pending"))
         XCTAssertEqual(AnalyticsEvent.readinessStep(position: 2).params, ["position": .int(2)])
     }
 

@@ -43,6 +43,11 @@ final class Navigator {
     func back() { if !path.isEmpty { path.removeLast() } }
 }
 
+extension EnvironmentValues {
+    /// Вкладки уже построены, но до окончания подготовки их ещё не видит родитель.
+    @Entry var mainVisible = true
+}
+
 private enum Tab: Hashable { case home, diary, products, recipes, profile }
 
 /// Основной граф — стандартный iOS: системный `TabView`, у каждой вкладки свой `NavigationStack` (`TabStack`).
@@ -50,7 +55,10 @@ private enum Tab: Hashable { case home, diary, products, recipes, profile }
 /// Переключение вкладок сохраняет стек каждой (решение пользователя 2026-11-19, «вариант 1»).
 struct MainFlow: View {
     @Environment(AppContainer.self) private var app
+    @Environment(\.mainVisible) private var mainVisible
+
     private func handleTap() {
+        guard mainVisible else { return }
         let inbox = ReminderInbox.shared
         guard app.assistant == nil, let tap = inbox.pending, !inbox.editing, !home.protectsDraft, inbox.protectedStacks.isEmpty, !app.plus.presented, app.handoff == nil else { return }
         inbox.pending = nil
@@ -109,12 +117,14 @@ struct MainFlow: View {
         }
         .sheet(item: Bindable(app).handoff, onDismiss: { handleTap() }) { offer in HandoffSheet(offer: offer) }
         .onChange(of: app.returnHome) { home.path = []; tab = .home }
-        .onChange(of: ReminderInbox.shared.pending?.id, initial: true) { handleTap() }
+        .onChange(of: ReminderInbox.shared.pending?.id) { handleTap() }
         .onChange(of: ReminderInbox.shared.protectedStacks) { handleTap() }
         .onChange(of: home.protectsDraft) { handleTap() }
         .onChange(of: app.plus.presented) { handleTap() }
         .onChange(of: ReminderInbox.shared.editing) { handleTap() }
-        .onAppear {
+        .onChange(of: mainVisible, initial: true) {
+            guard mainVisible else { return }
+            handleTap()
             #if DEBUG
             if let screen = DemoScreen.current, screen != "home" { home.path = MainFlow.initialHomePath }
             if let screen = DemoScreen.current, AssistantPilot.enabled {

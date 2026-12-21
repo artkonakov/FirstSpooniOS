@@ -75,7 +75,8 @@ struct RootView: View {
                     } else {
                         OnboardingFlow()
                     }
-                case .main: MainFlow()
+                case .preparation, .main:
+                    MainTransition(preparing: app.rootGraph == .preparation)
                 }
             }
             // iPad: приложение — колонка удобной ширины по центру, а не карточки на всю ширину 13".
@@ -93,7 +94,8 @@ struct RootView: View {
         }
 
         .animation(.easeInOut(duration: 0.2), value: app.networkAccess.blocked)
-        .animation(.easeInOut(duration: 0.25), value: app.rootGraph)
+        // Подготовка и вкладки — один экран для корневой анимации.
+        .animation(.easeInOut(duration: 0.25), value: app.rootGraph == .preparation ? .main : app.rootGraph)
         // Пересчёт напоминаний на любое изменение данных и настроек.
         .onChange(of: app.catalog.catalog.products) { app.reminders.refresh(); app.diarySync?.schedule() }
         .onChange(of: app.diary.version) { app.reminders.refresh(); app.diarySync?.schedule() }
@@ -127,6 +129,38 @@ struct RootView: View {
                 app.diarySync?.schedule()
             }
             if phase == .background { app.diarySync?.scheduleBackground() }
+        }
+    }
+}
+
+/// Вкладки создаём под непрозрачным экраном после его появления.
+/// К сроку достаточно убрать верхний слой, сохранив тот же TabView.
+private struct MainTransition: View {
+    @Environment(AppContainer.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var mounted = false
+    let preparing: Bool
+
+    var body: some View {
+        ZStack {
+            if mounted || !preparing {
+                MainFlow()
+                    .environment(\.mainVisible, !preparing)
+                    .allowsHitTesting(!preparing)
+                    .accessibilityHidden(preparing)
+            }
+            if preparing {
+                OnboardingPreparationView()
+                    .transition(.identity)
+                    .task {
+                        // Дать завершиться переходу с последнего вопроса.
+                        do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+                        mounted = true
+                    }
+                    .task(id: scenePhase) {
+                        if scenePhase == .active { await app.onboarding.prepare(plus: app.plus) }
+                    }
+            }
         }
     }
 }

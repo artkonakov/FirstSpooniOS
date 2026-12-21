@@ -37,10 +37,11 @@ final class AnalyticsCatalogTests: XCTestCase {
             .themeChanged(mode: .dark), .legalDocumentOpened(document: .privacy), .assistantSourceOpened, .assistantRetried,
             .assistantFeedbackTapped(vote: .like),
             .welcomeShown, .guestStarted, .login(fromGuest: true), .emailLinked, .logout, .accountDeleted,
-            .onboardingStep(step: "name"), .onboardingBackToWelcome, .onboardingCompleted(readiness: .ready, knownFoods: 0), .readyMarked, .childAdded, .entryAdded(food: .custom), .productMarked(mark: .known), .customProductAdded,
+            .onboardingStep(step: "name"), .onboardingBackToWelcome, .onboardingCompleted(readiness: .ready, knownFoods: [], inDiary: []),
+            .onboardingPreparationStarted, .onboardingPreparationCompleted, .readyMarked, .childAdded, .entryAdded(food: .custom), .productMarked(mark: .known), .customProductAdded,
             .feedingHandoff(action: "preview_opened"), .recommendationRecord, .recommendationOther, .statsOpened,
             .diaryExported(photos: "none"), .entryPhotoAdded, .childPhotoSet, .customProductPhotoSet, .networkBlockedShown,
-            .paywallOpened(source: "profile"), .purchaseStarted(product: "p"), .purchaseCompleted(product: "p"), .purchaseFailed(product: "p"), .restoreTapped,
+            .paywallSkipped(reason: .unavailable), .paywallOpened(source: "profile"), .purchaseStarted(product: "p"), .purchaseCompleted(product: "p"), .purchaseFailed(product: "p"), .restoreTapped,
             .completedRegistration,
             .onboardingOptionSaved(option: .sex(.male)),
             .recipeMealSaved(editing: false, ingredients: 1, meal: nil, amount: nil),
@@ -94,7 +95,6 @@ final class AnalyticsCatalogTests: XCTestCase {
             "restore_finished",
             "paywall_load_failed",
             "paywall_offer_selected",
-            "paywall_skipped",
             "trial_started",
             "serving_guide_opened",
         ]
@@ -102,7 +102,16 @@ final class AnalyticsCatalogTests: XCTestCase {
                        "общий каталог или список событий только для Android изменился")
     }
 
+    func testPreparationResumesWithoutRestarting() {
+        var preparation = OnboardingPreparation()
+        let start = ContinuousClock.now
+        XCTAssertEqual(preparation.start(at: start), start + .seconds(5))
+        XCTAssertEqual(preparation.start(at: start + .seconds(3)), start + .seconds(5))
+        XCTAssertEqual(AnalyticsEvent.onboardingPreparationCompleted.params, ["destination": .string("home")])
+    }
+
     func testPaywallAndChatAttribution() {
+        XCTAssertEqual(AnalyticsEvent.paywallSkipped(reason: .unavailable).params, ["reason": .string("unavailable")])
         for source in ["home", "profile", "pdf", "article", "assistant"] {
             XCTAssertEqual(AnalyticsEvent.paywallOpened(source: source).params, ["source": .string(source)])
             XCTAssertEqual(AnalyticsEvent.paywallClosed(source: source).params, ["source": .string(source)])
@@ -120,8 +129,9 @@ final class AnalyticsCatalogTests: XCTestCase {
         XCTAssertEqual(fake.seen, [.login(fromGuest: true)])
         XCTAssertEqual(fake.seen.first?.params, ["from_guest": .bool(true)])
         XCTAssertEqual(AnalyticsEvent.productMarked(mark: .allergy).params, ["mark": .string("allergy")])
-        XCTAssertEqual(AnalyticsEvent.onboardingCompleted(readiness: .notYet, knownFoods: 3).params,
-                       ["readiness": .string("not_yet"), "known_foods": .int(3)])
+        XCTAssertEqual(AnalyticsEvent.onboardingCompleted(readiness: .notYet, knownFoods: ["broccoli", "apple", "egg-yolk", "private"], inDiary: ["apple"]).params,
+                       ["readiness": .string("not_yet"), "known_foods": .int(3),
+                        "food_broccoli": .bool(true), "food_egg-yolk": .bool(true)])
     }
 
     func testNoTrackersNothingHappens() { Analytics.track(.guestStarted) }

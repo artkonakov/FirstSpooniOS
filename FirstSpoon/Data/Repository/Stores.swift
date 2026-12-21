@@ -24,7 +24,24 @@ final class OnboardingStore {
         }
     }
 
+    private(set) var preparation: OnboardingPreparation?
+
+    func saveQuestionnaire() {
+        set(true)
+        preparation = OnboardingPreparation()
+    }
+
+    func prepare(plus: PlusStore) async {
+        guard let end = preparation?.start(at: .now) else { return }
+        do { try await Task.sleep(until: end, tolerance: .zero, clock: .continuous) } catch { return }
+        guard !Task.isCancelled, preparation != nil else { return }
+        Analytics.track(.onboardingPreparationCompleted)
+        Analytics.track(.paywallSkipped(reason: plus.onboardingSkipReason))
+        preparation = nil
+    }
+
     func set(_ value: Bool) {
+        preparation = nil
         if value { defaults.set(true, forKey: "ever_onboarded") }
         done = value
         doneAt = value ? Date() : nil

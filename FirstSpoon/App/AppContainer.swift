@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import FirstSpoonCore
 
-enum RootGraph { case auth, onboarding, main }
+enum RootGraph { case auth, onboarding, preparation, main }
 
 /// Ручной DI: один граф зависимостей на процесс (как `AppContainer` в Android).
 @MainActor @Observable
@@ -105,6 +105,7 @@ final class AppContainer {
     var rootGraph: RootGraph {
         if !accountStarted { return .auth }
         if !onboarding.done || diary.children.isEmpty { return .onboarding }
+        if onboarding.preparation != nil { return .preparation }
         return .main
     }
 }

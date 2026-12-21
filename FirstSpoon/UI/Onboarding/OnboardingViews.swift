@@ -191,13 +191,12 @@ final class OnboardingViewModel {
         // Продукт из дневника снять нельзя — его пробы уже записаны.
         guard !inDiary.contains(id), knownFoodChoices.contains(where: { $0.0 == id }) else { return }
         if knownFoods.contains(id) { knownFoods.remove(id) } else { knownFoods.insert(id) }
-        Analytics.track(.onboardingOptionChanged(option: .knownFood(id), selected: knownFoods.contains(id)))
     }
 
     /// Шаг показан — воронка онбординга.
     func onStepShown(_ step: OnboardingStep) { Analytics.track(.onboardingStep(step: step.key)) }
 
-    /// Сохраняет ребёнка и отмечает онбординг пройденным — корневой граф сам переключится на главный экран.
+    /// Сохраняет ребёнка и отмечает онбординг пройденным — корневой граф покажет подготовку и Главную.
     func finish() {
         guard !saving, canContinue(.name) else { return }
         saving = true
@@ -211,23 +210,43 @@ final class OnboardingViewModel {
                                          addKnown: knownFoods.subtracting(inDiary).subtracting(knownBefore),
                                          removeKnown: knownBefore.subtracting(knownFoods))
             diary.selectChild(id)
-            Analytics.track(.onboardingCompleted(readiness: readiness, knownFoods: knownFoods.count))
+            Analytics.track(.onboardingCompleted(readiness: readiness, knownFoods: knownFoods, inDiary: inDiary))
+            if !UserDefaults.standard.bool(forKey: "ever_onboarded") { Analytics.track(.completedRegistration) }
             for goal in Self.goals where selectedGoals.contains(goal) { Analytics.track(.onboardingOptionSaved(option: .goal(goal))) }
             if let solids { Analytics.track(.onboardingOptionSaved(option: .solids(solids))) }
             if let sex { Analytics.track(.onboardingOptionSaved(option: .sex(sex))) }
             if let code = profile.single(.milkFeeding), let milk = AnalyticsEvent.OnboardingOption.MilkFeeding(rawValue: code) {
                 Analytics.track(.onboardingOptionSaved(option: .milkFeeding(milk)))
             }
-            for food in FeedingReadiness.knownFoodsChoices where knownFoods.contains(food) && !inDiary.contains(food) {
-                Analytics.track(.onboardingOptionSaved(option: .knownFood(food)))
-            }
-            if !UserDefaults.standard.bool(forKey: "ever_onboarded") { Analytics.track(.completedRegistration) }
             tokens.questionnaire = nil
-            store.set(true)
+            store.saveQuestionnaire()
         } catch {
             saving = false
             saveFailed = true
         }
+    }
+}
+
+struct OnboardingPreparationView: View {
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .appScreen()
+    }
+
+    private var content: some View {
+        VStack(spacing: 0) {
+            SharedArt(name: "readiness_first_meal").frame(width: 124, height: 124)
+            Text(L.s("onb_preparing")).appText(.headlineMedium).padding(.top, 20)
+            Text(L.s("onb_profile_saved")).appText(.bodyLarge).foregroundStyle(.secondary).padding(.top, 8)
+            ProgressView().controlSize(.large).padding(.top, 32)
+        }
+        .multilineTextAlignment(.center)
+        .padding(screenPadding)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

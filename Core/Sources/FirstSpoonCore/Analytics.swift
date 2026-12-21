@@ -33,7 +33,6 @@ public enum AnalyticsEvent: Hashable, Sendable {
         case goal(String), solids(Bool)
         case sex(Sex)
         case milkFeeding(MilkFeeding)
-        case knownFood(String)
 
         public enum MilkFeeding: String, Hashable, Sendable { case breast, formula, mixed }
 
@@ -43,7 +42,6 @@ public enum AnalyticsEvent: Hashable, Sendable {
             case .solids(let yes): return ("solids_started", yes ? "yes" : "not_yet")
             case .sex(let value): return ("sex", value.rawValue)
             case .milkFeeding(let value): return ("milk_feeding", value.rawValue)
-            case .knownFood(let id): return ("known_foods", id)
             }
         }
     }
@@ -88,9 +86,11 @@ public enum AnalyticsEvent: Hashable, Sendable {
     // Дневник
     /// `step` — ключ шага онбординга (`OnboardingStep.key`): воронка онбординга.
     case onboardingStep(step: String)
+    case onboardingPreparationStarted
+    case onboardingPreparationCompleted
     case onboardingBackToWelcome
     /// `readiness` — итог (`FeedingReadiness.Result.rawValue`); `knownFoods` — сколько основных продуктов отметили.
-    case onboardingCompleted(readiness: FeedingReadiness.Result?, knownFoods: Int)
+    case onboardingCompleted(readiness: FeedingReadiness.Result?, knownFoods: Set<String>, inDiary: Set<String>)
     /// На главной «Малыш уже держит голову и сидит».
     case readyMarked
     case childAdded
@@ -114,6 +114,8 @@ public enum AnalyticsEvent: Hashable, Sendable {
     // Сеть
     case networkBlockedShown
     // Плюс (на iOS пейвола пока нет — события объявлены для единого каталога с Android)
+    public enum PaywallSkip: String, Sendable { case active, test, unavailable }
+    case paywallSkipped(reason: PaywallSkip)
     case paywallOpened(source: String)
     case purchaseStarted(product: String)
     case purchaseCompleted(product: String)
@@ -186,10 +188,10 @@ public enum AnalyticsEvent: Hashable, Sendable {
         "assistant_retried",
         "assistant_feedback_tapped",
         "welcome_shown", "guest_started", "login", "email_linked", "logout", "account_deleted",
-        "onboarding_step", "onboarding_back_to_welcome", "onboarding_completed", "ready_marked", "child_added", "entry_added", "product_marked", "custom_product_added",
+        "onboarding_step", "onboarding_back_to_welcome", "onboarding_completed", "onboarding_preparation_started", "onboarding_preparation_completed", "ready_marked", "child_added", "entry_added", "product_marked", "custom_product_added",
         "feeding_handoff", "recommendation_record", "recommendation_other", "stats_opened",
         "diary_exported", "entry_photo_added", "child_photo_set", "custom_product_photo_set", "network_blocked_shown",
-        "paywall_opened", "purchase_started", "purchase_completed", "purchase_failed", "restore_tapped",
+        "paywall_skipped", "paywall_opened", "purchase_started", "purchase_completed", "purchase_failed", "restore_tapped",
         "COMPLETED_REGISTRATION",
         "onboarding_option_saved",
         "recipe_meal_saved",
@@ -265,6 +267,8 @@ public enum AnalyticsEvent: Hashable, Sendable {
         case .accountDeleted: return "account_deleted"
         case .onboardingStep: return "onboarding_step"
         case .onboardingBackToWelcome: return "onboarding_back_to_welcome"
+        case .onboardingPreparationStarted: return "onboarding_preparation_started"
+        case .onboardingPreparationCompleted: return "onboarding_preparation_completed"
         case .onboardingCompleted: return "onboarding_completed"
         case .readyMarked: return "ready_marked"
         case .childAdded: return "child_added"
@@ -280,6 +284,7 @@ public enum AnalyticsEvent: Hashable, Sendable {
         case .childPhotoSet: return "child_photo_set"
         case .customProductPhotoSet: return "custom_product_photo_set"
         case .networkBlockedShown: return "network_blocked_shown"
+        case .paywallSkipped: return "paywall_skipped"
         case .paywallOpened: return "paywall_opened"
         case .purchaseStarted: return "purchase_started"
         case .purchaseCompleted: return "purchase_completed"
@@ -333,7 +338,15 @@ public enum AnalyticsEvent: Hashable, Sendable {
         case .assistantFeedbackTapped(let vote): return ["vote": .string(vote.rawValue)]
         case .login(let fromGuest): return ["from_guest": .bool(fromGuest)]
         case .onboardingStep(let step): return ["step": .string(step)]
-        case .onboardingCompleted(let r, let n): return ["readiness": .string(r?.rawValue ?? "pending"), "known_foods": .int(n)]
+        case .onboardingPreparationStarted: return [:]
+        case .onboardingPreparationCompleted: return ["destination": .string("home")]
+        case .onboardingCompleted(let readiness, let knownFoods, let inDiary):
+            let foods = knownFoods.intersection(FeedingReadiness.knownFoodsChoices)
+            var fields: [String: AnalyticsValue] = [
+                "readiness": .string(readiness?.rawValue ?? "pending"), "known_foods": .int(foods.count)
+            ]
+            for id in foods.subtracting(inDiary) { fields["food_\(id)"] = .bool(true) }
+            return fields
         case .entryAdded(let food, let meal, let amount, let source):
             return AnalyticsEvent.entryUpdated(food: food, meal: meal, amount: amount).params.merging(["source": .string(source)]) { _, new in new }
         case .entryUpdated(let food, let meal, let amount):
@@ -357,6 +370,7 @@ public enum AnalyticsEvent: Hashable, Sendable {
         case .readinessOpened(let source): return ["source": .string(source)]
         case .readinessStep(let position): return ["position": .int(position)]
         case .readinessAction(let action): return ["action": .string(action)]
+        case .paywallSkipped(let reason): return ["reason": .string(reason.rawValue)]
         case .paywallOpened(let source), .paywallClosed(let source): return ["source": .string(source)]
         case .premiumFeatureUsed(let feature, let access): return ["feature": .string(feature), "access": .string(access)]
         case .premiumFeatureLocked(let feature): return ["feature": .string(feature)]
