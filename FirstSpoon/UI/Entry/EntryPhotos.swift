@@ -22,6 +22,12 @@ final class EntryPhotosDraft {
         photos = original
     }
 
+    // Переход на другую вкладку сохраняет черновик. Убираем файлы, когда экран действительно снят со стека.
+    deinit {
+        importTask?.cancel()
+        for name in created { store.delete(name) }
+    }
+
     var remaining: Int { max(0, DiaryEntry.maxPhotos - photos.count) }
 
     func importPhotos(_ items: [PhotosPickerItem], onDone: @escaping (Bool) -> Void) {

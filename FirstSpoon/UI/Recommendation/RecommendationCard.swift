@@ -49,8 +49,16 @@ struct RecommendationCard: View {
             let refused = reasons.first?.args.first == "refused"
             TextCard(title: L.s(refused ? "rec_refused_title" : "rec_title_done"),
                      text: doneText(refused: refused, next: nextID))
-        case .nothing:
-            TextCard(title: L.s("rec_title_nothing"), text: L.s("rec_reason_nothing"))
+        case .nothing(let reasons):
+            let skipped = reasons.first?.code == .SKIPPED
+            AppCard(spacing: 10) {
+                FieldLabel(L.s(skipped ? "rec_seen_today" : "rec_no_match"), inset: 0)
+                if skipped && snapshot == nil {
+                    AppButton(L.s("rec_show_again"), kind: .soft, size: .medium, icon: "ic_refresh") {
+                        app.recommendations.showAgain()
+                    }
+                }
+            }
         case .wait(_, _, let reasons):
             TextCard(title: L.s("rec_title_wait"), text: reasons.first.map { reasonText($0, catalog) } ?? "",
                      note: L.s("rec_reason_pause_doctor"), emphasize: true)
@@ -98,7 +106,7 @@ private struct TextCard: View {
 func reasonText(_ r: Reason, _ catalog: Catalog) -> String {
     let a0 = r.args.first ?? ""
     switch r.code {
-    case .CONTINUE_SERIES: return L.s("rec_reason_continue")
+    case .CONTINUE_SERIES: return L.s("rec_three_days")
     case .PAUSE_AFTER_REACTION:
         let date = r.args.count > 1 ? LocalDate.parse(r.args[1]).map { UiLocale.dayMonth($0).replacingOccurrences(of: " ", with: "\u{00A0}") } ?? "" : ""
         return L.s("rec_reason_pause", catalog.productsById[a0]?.name ?? a0, date)
@@ -107,7 +115,7 @@ func reasonText(_ r: Reason, _ catalog: Catalog) -> String {
     case .ALLERGEN_DUE: return L.s("rec_reason_allergen_due")
     case .FAVORITE: return L.s("rec_reason_favorite")
     case .AGE_FITS: return L.s("rec_reason_age")
-    case .NOTHING_LEFT: return L.s("rec_reason_nothing")
+    case .NOTHING_LEFT: return L.s("rec_no_match")
     case .DONE_TODAY: return L.s("rec_reason_done")
     case .STAGE: return Strategies.stageReason(a0, lang: AppLocale.current().rawValue) ?? L.s("rec_reason_basic")
     default: return L.s("rec_reason_basic")

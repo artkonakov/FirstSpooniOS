@@ -49,12 +49,12 @@ day  47  Continue potato             CONTINUE_SERIES
 day  48  Try      prune              AGE_FITS
 day  49  Continue prune              CONTINUE_SERIES
 day  50  Continue prune              CONTINUE_SERIES
-day  51  Try      apple              AGE_FITS
-day  52  Continue apple              CONTINUE_SERIES
-day  53  Continue apple              CONTINUE_SERIES
-day  54  Try      beef               NEW_CATEGORY, AGE_FITS
-day  55  Continue beef               CONTINUE_SERIES
-day  56  Continue beef               CONTINUE_SERIES
+day  51  Try      beef               NEW_CATEGORY, AGE_FITS
+day  52  Continue beef               CONTINUE_SERIES
+day  53  Continue beef               CONTINUE_SERIES
+day  54  Try      apple              AGE_FITS
+day  55  Continue apple              CONTINUE_SERIES
+day  56  Continue apple              CONTINUE_SERIES
 day  57  Try      apricot            AGE_FITS
 day  58  Continue apricot            CONTINUE_SERIES
 day  59  Continue apricot            CONTINUE_SERIES
@@ -76,45 +76,45 @@ day  74  Continue couscous           CONTINUE_SERIES
 day  75  Try      pasta              ALLERGEN_DUE, AGE_FITS
 day  76  Continue pasta              CONTINUE_SERIES
 day  77  Continue pasta              CONTINUE_SERIES
-day  78  Try      semolina           ALLERGEN_DUE, AGE_FITS
-day  79  Continue semolina           CONTINUE_SERIES
-day  80  Continue semolina           CONTINUE_SERIES
-day  81  Try      spinach            ALLERGEN_DUE, NEW_CATEGORY, AGE_FITS
-day  82  Continue spinach            CONTINUE_SERIES
-day  83  Continue spinach            CONTINUE_SERIES
+day  78  Try      spinach            ALLERGEN_DUE, NEW_CATEGORY, AGE_FITS
+day  79  Continue spinach            CONTINUE_SERIES
+day  80  Continue spinach            CONTINUE_SERIES
+day  81  Try      semolina           ALLERGEN_DUE, AGE_FITS
+day  82  Continue semolina           CONTINUE_SERIES
+day  83  Continue semolina           CONTINUE_SERIES
 day  84  Try      eggplant           AGE_FITS
 day  85  Continue eggplant           CONTINUE_SERIES
 day  86  Continue eggplant           CONTINUE_SERIES
-day  87  Try      white-cabbage      AGE_FITS
-day  88  Continue white-cabbage      CONTINUE_SERIES
-day  89  Continue white-cabbage      CONTINUE_SERIES
-day  90  Try      bell-pepper        AGE_FITS
-day  91  Continue bell-pepper        CONTINUE_SERIES
-day  92  Continue bell-pepper        CONTINUE_SERIES
-day  93  Try      beetroot           AGE_FITS
-day  94  Continue beetroot           CONTINUE_SERIES
-day  95  Continue beetroot           CONTINUE_SERIES
-day  96  Try      oily-fish          ALLERGEN_DUE, AGE_FITS
-day  97  Continue oily-fish          CONTINUE_SERIES
-day  98  Continue oily-fish          CONTINUE_SERIES
+day  87  Try      oily-fish          ALLERGEN_DUE, AGE_FITS
+day  88  Continue oily-fish          CONTINUE_SERIES
+day  89  Continue oily-fish          CONTINUE_SERIES
+day  90  Try      white-cabbage      AGE_FITS
+day  91  Continue white-cabbage      CONTINUE_SERIES
+day  92  Continue white-cabbage      CONTINUE_SERIES
+day  93  Try      bell-pepper        AGE_FITS
+day  94  Continue bell-pepper        CONTINUE_SERIES
+day  95  Continue bell-pepper        CONTINUE_SERIES
+day  96  Try      beetroot           AGE_FITS
+day  97  Continue beetroot           CONTINUE_SERIES
+day  98  Continue beetroot           CONTINUE_SERIES
 day  99  Try      tomato             AGE_FITS
 day 100  Continue tomato             CONTINUE_SERIES
 day 101  Continue tomato             CONTINUE_SERIES
-day 102  Try      corn               AGE_FITS
-day 103  Continue corn               CONTINUE_SERIES
-day 104  Continue corn               CONTINUE_SERIES
-day 105  Try      cucumber           AGE_FITS
-day 106  Continue cucumber           CONTINUE_SERIES
-day 107  Continue cucumber           CONTINUE_SERIES
-day 108  Try      kefir              ALLERGEN_DUE, AGE_FITS
-day 109  Continue kefir              CONTINUE_SERIES
-day 110  Continue kefir              CONTINUE_SERIES
-day 111  Try      cheese             ALLERGEN_DUE, AGE_FITS
-day 112  Continue cheese             CONTINUE_SERIES
-day 113  Continue cheese             CONTINUE_SERIES
-day 114  Try      cottage-cheese     ALLERGEN_DUE, AGE_FITS
-day 115  Continue cottage-cheese     CONTINUE_SERIES
-day 116  Continue cottage-cheese     CONTINUE_SERIES
+day 102  Try      kefir              ALLERGEN_DUE, AGE_FITS
+day 103  Continue kefir              CONTINUE_SERIES
+day 104  Continue kefir              CONTINUE_SERIES
+day 105  Try      corn               AGE_FITS
+day 106  Continue corn               CONTINUE_SERIES
+day 107  Continue corn               CONTINUE_SERIES
+day 108  Try      cheese             ALLERGEN_DUE, AGE_FITS
+day 109  Continue cheese             CONTINUE_SERIES
+day 110  Continue cheese             CONTINUE_SERIES
+day 111  Try      cottage-cheese     ALLERGEN_DUE, AGE_FITS
+day 112  Continue cottage-cheese     CONTINUE_SERIES
+day 113  Continue cottage-cheese     CONTINUE_SERIES
+day 114  Try      cucumber           AGE_FITS
+day 115  Continue cucumber           CONTINUE_SERIES
+day 116  Continue cucumber           CONTINUE_SERIES
 day 117  Try      sour-cherry        AGE_FITS
 day 118  Continue sour-cherry        CONTINUE_SERIES
 day 119  Continue sour-cherry        CONTINUE_SERIES

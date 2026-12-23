@@ -16,24 +16,24 @@ day  14  Continue cauliflower        CONTINUE_SERIES
 day  15  Try      carrot             AGE_FITS
 day  16  Continue carrot             CONTINUE_SERIES
 day  17  Continue carrot             CONTINUE_SERIES
-day  18  Try      pumpkin            AGE_FITS
-day  19  Continue pumpkin            CONTINUE_SERIES
-day  20  Continue pumpkin            CONTINUE_SERIES
-day  21  Try      buckwheat-groats   NEW_CATEGORY, AGE_FITS
-day  22  Continue buckwheat-groats   CONTINUE_SERIES
-day  23  Continue buckwheat-groats   CONTINUE_SERIES
+day  18  Try      buckwheat-groats   NEW_CATEGORY, AGE_FITS
+day  19  Continue buckwheat-groats   CONTINUE_SERIES
+day  20  Continue buckwheat-groats   CONTINUE_SERIES
+day  21  Try      pumpkin            AGE_FITS
+day  22  Continue pumpkin            CONTINUE_SERIES
+day  23  Continue pumpkin            CONTINUE_SERIES
 day  24  Try      potato             AGE_FITS
 day  25  Continue potato             CONTINUE_SERIES
 day  26  Continue potato             CONTINUE_SERIES
 day  27  Try      prune              AGE_FITS
 day  28  Continue prune              CONTINUE_SERIES
 day  29  Continue prune              CONTINUE_SERIES
-day  30  Try      apple              AGE_FITS
-day  31  Continue apple              CONTINUE_SERIES
-day  32  Continue apple              CONTINUE_SERIES
-day  33  Try      beef               NEW_CATEGORY, AGE_FITS
-day  34  Continue beef               CONTINUE_SERIES
-day  35  Continue beef               CONTINUE_SERIES
+day  30  Try      beef               NEW_CATEGORY, AGE_FITS
+day  31  Continue beef               CONTINUE_SERIES
+day  32  Continue beef               CONTINUE_SERIES
+day  33  Try      apple              AGE_FITS
+day  34  Continue apple              CONTINUE_SERIES
+day  35  Continue apple              CONTINUE_SERIES
 day  36  Try      apricot            AGE_FITS
 day  37  Continue apricot            CONTINUE_SERIES
 day  38  Continue apricot            CONTINUE_SERIES

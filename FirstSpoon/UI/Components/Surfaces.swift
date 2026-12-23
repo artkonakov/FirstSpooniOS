@@ -181,23 +181,21 @@ struct FlowLayout: Layout {
     var spacing: CGFloat = 8
     var rowSpacing: CGFloat?
 
-    private func measure(_ view: LayoutSubview, width: CGFloat) -> CGSize {
-        let ideal = view.sizeThatFits(.unspecified)
-        return ideal.width <= width ? ideal : view.sizeThatFits(.init(width: width, height: nil))
+    func makeCache(subviews: Subviews) -> [CGSize] {
+        subviews.map { $0.sizeThatFits(.unspecified) }
     }
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let rows = arrange(proposal.width ?? .infinity, subviews)
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) -> CGSize {
+        let rows = arrange(proposal.width ?? .infinity, subviews, cache)
         return CGSize(width: proposal.width ?? rows.map(\.width).max() ?? 0,
                       height: rows.reduce(0) { $0 + $1.height } + (rowSpacing ?? spacing) * CGFloat(max(rows.count - 1, 0)))
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) {
         var y = bounds.minY
-        for row in arrange(bounds.width, subviews) {
+        for row in arrange(bounds.width, subviews, cache) {
             var x = bounds.minX
-            for i in row.items {
-                let size = measure(subviews[i], width: bounds.width)
+            for (i, size) in row.items {
                 subviews[i].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
@@ -205,19 +203,20 @@ struct FlowLayout: Layout {
         }
     }
 
-    private struct Row { var items: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
+    private struct Row { var items: [(Int, CGSize)] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
 
-    private func arrange(_ maxWidth: CGFloat, _ subviews: Subviews) -> [Row] {
+    private func arrange(_ maxWidth: CGFloat, _ subviews: Subviews, _ ideal: [CGSize]) -> [Row] {
         var rows: [Row] = [Row()]
         for i in subviews.indices {
-            let size = measure(subviews[i], width: maxWidth)
+            let size = ideal[i].width <= maxWidth ? ideal[i]
+                : subviews[i].sizeThatFits(.init(width: maxWidth, height: nil))
             if !rows[rows.count - 1].items.isEmpty && rows[rows.count - 1].width + spacing + size.width > maxWidth {
                 rows.append(Row())
             }
             var row = rows[rows.count - 1]
             row.width += (row.items.isEmpty ? 0 : spacing) + size.width
             row.height = max(row.height, size.height)
-            row.items.append(i)
+            row.items.append((i, size))
             rows[rows.count - 1] = row
         }
         return rows

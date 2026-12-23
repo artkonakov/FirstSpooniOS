@@ -55,7 +55,8 @@
 
 | Функция | Статус | Где |
 |---|---|---|
-| Доменные правила: FeedingRules, ChildProfile, рекомендации (Gate/Filter/Scorer), ReminderRules, Subscription/Entitlement | ✅ 123 XCTest; сценарии и golden-симуляции — **те же файлы, что в Android**, совпадают байт в байт | `Core/Sources/FirstSpoonCore` |
+| Проверка 23.12.2026 · каталог v3 (102 продукта), три разных дня, пауза на 7 дней после двух отказов, черновик по ребёнку, снятие отметок при удалении, перенос длинных заметок PDF | iOS · см. ParentReviewRulesTests, audit/after | Общие правила в Android docs/product-rules.md |
+| Доменные правила: FeedingRules, ChildProfile, рекомендации (Gate/Filter/Scorer), ReminderRules, Subscription/Entitlement | ✅ 130 XCTest; сценарии и golden-симуляции — **те же файлы, что в Android**, совпадают байт в байт | `Core/Sources/FirstSpoonCore` |
 | Приветствие: «Продолжить» (гость), «У меня уже есть аккаунт», документы в SFSafariViewController | ✅ проверено в симуляторе | `UI/Auth/WelcomeView.swift` |
 | Гость: флаг сразу, `POST /auth/anonymous` в фоне (повтор при старте) | ✅ код; в симуляторе — только с `debug_offline` (без сервера) | `AuthRepository.startAnonymous/ensureAnonymous` |
 | Вход email + OTP на боевом сервере | ✅ проверено в симуляторе 2026-11-15 (e2e-ios): `/auth/email` и `/auth/email/verify` → 200, сессия, онбординг, почта в настройках | `UI/Auth/AuthViews.swift`, `AuthRepository` |
@@ -65,7 +66,7 @@
 | Системный таб-бар (`TabView`) Главная / Дневник / Продукты / Рецепты / Профиль, у каждой вкладки свой `NavigationStack` | ✅ проверено | `UI/Navigation/MainFlow.swift` |
 | Кастомные иконки интерфейса (залитые SVG из Android `icons/` → `Assets.xcassets/Icons`, шаблонные): таб-бар, кнопки «+», строки (настройки/документ/дата), сердечко, бейджи статусов, стрелка назад; в каталоге стрелка справа | ✅ проверено на симуляторе 2026-11-22 | `Assets.xcassets/Icons`, `tools/import_android_assets.py`, `UI/Components/*` |
 | Навигация с системным возвратом и своим ic_chevron_left, включая ручные переходы внутри теста готовности | На iPhone 17 и SE проверены карточка продукта, запись, статьи, вход, анкета и свайп назад | `SystemBars` |
-| Векторные иконки продуктов из Android design/icon-color/products, иконки чата в размере отображения | В Assets.car проверены 98 продуктов и все 8 иконок чата в формате Vector | `tools/import_android_assets.py`, `Assets.xcassets` |
+| Векторные иконки продуктов из Android design/icon-color/products, иконки чата в размере отображения | 102 SVG продуктов, для всех включено сохранение вектора | `tools/import_android_assets.py`, `Assets.xcassets` |
 | Главная с меню выбора ребёнка слева, рекомендацией и прогрессом. Проверка готовности отдельно на главной и в профиле | Проверен переход от проверки к первой рекомендации | `UI/Home`, `ReadinessCheck` |
 | Адаптивный интерфейс iOS, Onest с Dynamic Type, переносы легенды, группы продуктов, отметки списком на узком экране | Проверены iPhone 17 и SE, крупный шрифт и тёмная тема статистики | [Сверка с Android](docs/android-ios-parity-plan.md) |
 | Цельная полоса прогресса и облачко вопроса в анкете и проверке готовности, выбор ответов, плитки и состав блюда. Обводка 2 pt, при мультивыборе также чекбокс | На iPhone SE проверены несколько целей, смена одного ответа и выбор плитки | `UI/Components/Inputs.swift` |
@@ -82,7 +83,7 @@
 | Настройки: напоминания, привязка почты / выход, удаление данных/аккаунта; debug: «Пройти онбординг заново» | ✅ код | `UI/Settings/*` |
 | Локальные уведомления о пробах, полугодии и незавершённой анкете. Для анкеты только с ранее выданным разрешением. Устаревший переход возвращает на главную | Маршруты проверены тестами, реальная доставка через сутки не проверена | `ReminderScheduler`, `ReminderDestination`, `MainFlow` |
 | AppMetrica с общим для Android ключом. В Debug проверять через LogTracker | Проверены каталог событий и логи первой сессии. Фоновая доставка учитывается только для наблюдаемых уведомлений | `AnalyticsCatalogTests`, [события](docs/analytics.md) |
-| Экспорт дневника в PDF с Плюсом на русском языке: Профиль → «Экспорт дневника в PDF» (активный ребёнок), A4 на устройстве, лист «Поделиться» / «Сохранить в Файлы»; «Дневник прикорма — <Имя> — yyyy-MM-dd.pdf» | ✅ проверено в симуляторе 2026-11-15 (1 страница; многостраничная разбивка — по коду) | `Data/Export/DiaryPdfExporter.swift`, `ProfileView` |
+| Экспорт дневника в PDF с Плюсом на русском языке: Профиль → «Экспорт дневника в PDF» (активный ребёнок), A4 на устройстве, лист «Поделиться» / «Сохранить в Файлы»; «Дневник прикорма — <Имя> — yyyy-MM-dd.pdf» | ✅ проверено в симуляторе 2026-11-15 (1 страница; многостраничная разбивка проверена в audit/after/data) | `Data/Export/DiaryPdfExporter.swift`, `ProfileView` |
 | Фото ребёнка: PhotosPicker без разрешений, квадрат 512 px JPEG, только локально; выбор фото в редакторе ребёнка после онбординга; аватар на главной, в меню выбора ребёнка, в Профиле | ✅ проверено в симуляторе (редактор, сохранение, показ) | `Data/Local/PhotoStore.swift`, `UI/Components/PhotoPicker.swift` |
 | Фото своего продукта: создание и **новое** редактирование своего продукта (карандаш на его странице); вместо буквы в карточках, на странице, в выборе продукта | ✅ проверено (создание с фото, удаление фото → файл стёрт) | `CustomProductView(editId:)`, `ProductThumb` |
 | Фото в пробах: до 5 на пробу, **только из галереи** (PhotosPicker, без разрешения; камеры нет — решение пользователя 2026-11-18): без фото — «Добавить фото», с фото — плитка «+» в конце ряда; миниатюры с ✕, просмотр на весь экран; подсказка «добавьте фото сыпи» при «Сомнительно»/«Плохо»; кнопка со счётчиком фото в дневнике и на странице продукта; PDF: «Фото в отчёте» — без фото / при реакции / все (выбор запоминается) | ✅ проверено в симуляторе 2026-11-18: галерея, сохранение, редактирование, удаление фото и пробы (файлы стёрты), PDF во всех трёх режимах; плитка «+», лимит 5, «Добавить фото» — 2026-11-18. Импорт и сохранение фото повторно проверены на iPhone 17 | `UI/Entry/EntryPhotos.swift`, `DiaryPdfExporter`, `ProfileView` |
@@ -236,7 +237,8 @@ docs/screenshots/             скриншоты из симулятора
 cd Core && swift test                                   # тесты домена (на macOS, ~1 с)
 cd Core && UPDATE_GOLDEN=1 swift test                   # принять новые траектории симуляции
 xcodebuild -project FirstSpoon.xcodeproj -scheme FirstSpoon -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=27.2' -derivedDataPath build/DerivedData build
-python3 tools/import_android_assets.py --icon ~/Documents/First-spoon/assets/icon.png   # обновить каталог/картинки/строки из Android
+uv run tools/import_android_assets.py --icons-only  # обновить только иконки интерфейса, преобразовав маски SVG в контуры
+uv run tools/import_android_assets.py --icon ~/Documents/First-spoon/assets/icon.png   # обновить каталог/картинки/строки из Android
 xcrun simctl spawn booted defaults write app.littlebite.dev debug_offline -bool YES     # debug: сеть выключена, сервер не трогаем (снять: defaults delete …)
 xcrun simctl spawn booted log stream --predicate 'category == "Analytics"'              # события аналитики в debug
 xcrun simctl install booted build/DerivedData/Build/Products/Debug-iphonesimulator/FirstSpoon.app && xcrun simctl launch booted app.littlebite.dev

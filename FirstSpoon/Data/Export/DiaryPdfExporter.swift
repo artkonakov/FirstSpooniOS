@@ -66,20 +66,71 @@ enum DiaryPdfExporter {
         /// Не отрывать от следующего блока (заголовок дня/раздела).
         var keepWithNext = false
         var height: CGFloat = 0
+        var continuation: NSAttributedString?
+    }
+
+    private static func height(_ text: NSAttributedString, width: CGFloat) -> CGFloat {
+        ceil(text.boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude),
+                               options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height)
+    }
+
+    /// Разделяем только записи длиннее печатной области. Для каждой части
+    /// используем тот же шрифт и ту же ширину, что при рисовании.
+    private static func fragments(_ block: Block, width: CGFloat, limit: CGFloat) -> [Block] {
+        var part = block
+        part.height = part.images.isEmpty ? height(part.text, width: width) : photoHeight
+        guard part.height > limit else { return [part] }
+
+        var result: [Block] = []
+        let heading: NSAttributedString
+        if let label = block.continuation, height(label, width: width) < limit / 2 {
+            heading = label
+        } else {
+            // Своё название может само занять целую страницу.
+            heading = NSAttributedString()
+        }
+        var body = part.text
+        while part.height > limit {
+            let prefix = result.isEmpty ? NSAttributedString() : heading
+            let string = body.string
+            let ends = string.indices.dropFirst().map { $0.utf16Offset(in: string) } + [body.length]
+            func chunk(_ count: Int) -> NSAttributedString {
+                let text = NSMutableAttributedString(attributedString: prefix)
+                text.append(body.attributedSubstring(from: NSRange(location: 0, length: count)))
+                return text
+            }
+            // Ищем наибольший помещающийся префикс без разрыва символа.
+            var low = 0, high = ends.count
+            while high - low > 1 {
+                let middle = (low + high) / 2
+                if height(chunk(ends[middle]), width: width) <= limit { low = middle }
+                else { high = middle }
+            }
+            var count = ends[low]
+            let boundary = (string as NSString).rangeOfCharacter(from: .whitespacesAndNewlines,
+                options: .backwards, range: NSRange(location: 0, length: count))
+            if boundary.location != NSNotFound && boundary.location > count / 2 {
+                count = NSMaxRange(boundary)
+            }
+            part.text = chunk(count)
+            part.height = height(part.text, width: width)
+            result.append(part)
+            body = body.attributedSubstring(from: NSRange(location: count, length: body.length - count))
+            let continuation = NSMutableAttributedString(attributedString: heading)
+            continuation.append(body)
+            part = Block(text: continuation, spaceBefore: block.spaceBefore)
+            part.height = height(part.text, width: width)
+        }
+        result.append(part)
+        return result
     }
 
     static func render(_ input: Input) -> Data {
         let width = pageSize.width - margin * 2
-        var blocks = content(input).map { b -> Block in
-            var b = b
-            b.height = b.images.isEmpty
-                ? ceil(b.text.boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude),
-                                           options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height)
-                : photoHeight
-            return b
-        }
-        // Проход 1: раскладка по страницам.
         let bottom = pageSize.height - margin - footerHeight
+        // Оставляем место для заголовков раздела и дня над первой частью.
+        var blocks = content(input).flatMap { fragments($0, width: width, limit: bottom - margin - 72) }
+        // Проход 1: раскладка по страницам.
         var pages: [[(Block, CGFloat)]] = [[]]
         var y = margin
         var i = 0
@@ -87,7 +138,11 @@ enum DiaryPdfExporter {
             let b = blocks[i]
             let before = pages[pages.count - 1].isEmpty ? 0 : b.spaceBefore
             var needed = before + b.height
-            if b.keepWithNext, i + 1 < blocks.count { needed += blocks[i + 1].spaceBefore + blocks[i + 1].height }
+            var last = i
+            while blocks[last].keepWithNext && last + 1 < blocks.count {
+                last += 1
+                needed += blocks[last].spaceBefore + blocks[last].height
+            }
             if y + needed > bottom && !pages[pages.count - 1].isEmpty {
                 pages.append([])
                 y = margin
@@ -197,7 +252,8 @@ enum DiaryPdfExporter {
             if let note, !note.isEmpty {
                 line.append(NSAttributedString(string: "\n" + L.s("export_note", note), attributes: style(11, 400, muted: true)))
             }
-            out.append(Block(text: line, spaceBefore: 4))
+            let continuation = text(title + "\n", style(12, 700))
+            out.append(Block(text: line, spaceBefore: 4, continuation: continuation))
             if input.photoMode.includes(reaction), let store = input.photos {
                 out += photoRows(photos.compactMap { store.image($0) })
             }

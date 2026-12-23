@@ -57,7 +57,7 @@ final class FeedingRulesTests: XCTestCase {
     private var nextId = 1
     private func entry(_ product: String, _ reaction: Reaction = .unknown) -> DiaryEntry {
         defer { nextId += 1 }
-        return DiaryEntry(id: "e\(nextId)", productId: product, date: LocalDate(2026, 11, 8), reaction: reaction)
+        return DiaryEntry(id: "e\(nextId)", productId: product, date: LocalDate(2026, 11, 8).plusDays(nextId - 1), reaction: reaction)
     }
     private func status(_ entries: [DiaryEntry], _ mark: ProductMark? = nil) -> ProductStatus {
         FeedingRules.progressOf("x", entries, mark: mark).status
@@ -182,7 +182,7 @@ final class ReminderRulesTests: XCTestCase {
 
     func testNoSeriesReminderForIntroducedOrMarkedProducts() {
         let d = now.toLocalDate()
-        XCTAssertTrue(kinds(input((0..<3).map { _ in entry("broccoli", d) })).isEmpty)
+        XCTAssertTrue(kinds(input((0..<3).map { entry("broccoli", d.minusDays($0)) })).isEmpty)
         XCTAssertTrue(kinds(input([entry("broccoli", d)], marks: ["broccoli": .excluded])).isEmpty)
     }
 

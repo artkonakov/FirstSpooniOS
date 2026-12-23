@@ -22,7 +22,7 @@ struct ProgressItem: Identifiable { var id: String { productId }; let productId:
 /// предложен в рекомендации → только там. Одна серия за раз: активная — «Знакомимся сейчас» (если её не видно выше),
 /// остальные начатые — «Ждут очереди»; во время паузы ждут все.
 struct HomeState {
-    var introducedCount = 0
+    var introduced: Set<String> = []
     var today: [TodayItem] = []
     var todayRecords: [DiaryTimelineItem] = []
     var inProgress: [ProgressItem] = []
@@ -31,7 +31,7 @@ struct HomeState {
     var queued: [ProgressItem] = []
     var recommendation: Recommendation?
     var notReady: Bool { if case .notReady = recommendation { return true } else { return false } }
-    var isEmpty: Bool { todayRecords.isEmpty && inProgress.isEmpty && attention.isEmpty && introducedCount == 0 }
+    var isEmpty: Bool { todayRecords.isEmpty && inProgress.isEmpty && attention.isEmpty && introduced.isEmpty }
 
     /// Продукт для формы «Записать пробу»: из рекомендации (новый или продолжить серию), иначе пустая форма.
     var entryProductId: String? {
@@ -47,13 +47,13 @@ struct HomeState {
     @MainActor init(diary: DiaryRepository, catalog: Catalog, result: RecommendationResult?, date: LocalDate = .today()) {
         func name(_ id: String) -> String { catalog.productsById[id]?.name ?? id }
         // Порядок как у Android (LinkedHashMap): по первому появлению в пробах (свежие сверху), затем отметки.
-        let map = FeedingRules.progressByProduct(diary.entries, marks: diary.marks)
+        let map = diary.progressByProduct
         var order: [String] = []
         var seen = Set<String>()
         for id in diary.entries.map(\.productId) + diary.marks.keys.sorted() where seen.insert(id).inserted { order.append(id) }
         let progress = order.compactMap { map[$0] }
         func item(_ p: ProductProgress) -> ProgressItem { ProgressItem(productId: p.productId, name: name(p.productId), tries: p.tries, status: p.status) }
-        introducedCount = progress.filter { $0.status == .introduced }.count
+        introduced = Set(progress.compactMap { $0.status == .introduced ? $0.productId : nil })
         let started = progress.filter { $0.status == .inProgress }.map(item)
 
         let r = result?.recommendation
@@ -91,7 +91,8 @@ struct HomeView: View {
     @Environment(Navigator.self) private var nav
 
     var body: some View {
-        let state = HomeState(diary: app.diary, catalog: app.catalog.catalog, result: app.recommendations.result)
+        let result = app.recommendations.result
+        let state = HomeState(diary: app.diary, catalog: app.catalog.catalog, result: result)
         ScrollViewReader { proxy in
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
@@ -147,7 +148,7 @@ struct HomeView: View {
                     nav.open(.entry(entryId: nil, productId: pid, source: pid == nil ? "home" : "recommendation"))
                 }
                 SectionTitle(L.s("stats_title")).id("progress")
-                DashboardProgress()
+                DashboardProgress(known: state.introduced, active: result?.activeSeries)
                 if !state.attention.isEmpty {
                     SectionTitle(L.s("home_attention"))
                     ForEach(state.attention) { item in
@@ -262,7 +263,9 @@ private struct TodayCard: View {
     /// Повторный тап снимает отметку — снова «наблюдаем».
     private func chip(_ value: Reaction, _ label: String) -> some View {
         AppChip(label: L.s(label), selected: item.reaction == value, expand: true) {
-            try? app.diary.setReaction(item.id, item.reaction == value ? .unknown : value)
+            if (try? app.diary.setReaction(item.id, item.reaction == value ? .unknown : value)) != true {
+                onTap()
+            }
         }
     }
 }

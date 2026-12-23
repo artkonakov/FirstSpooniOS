@@ -17,8 +17,10 @@ enum L {
     static func s(_ key: String) -> String {
         let v = bundle.localizedString(forKey: key, value: missing, table: nil)
         if v != missing { return v }
-        let ios = bundle.localizedString(forKey: key, value: missing, table: "IOS")
-        if ios != missing { return ios }
+        for table in ["IOS", "Storage", "Recommendations"] {
+            let value = bundle.localizedString(forKey: key, value: missing, table: table)
+            if value != missing { return value }
+        }
         assertionFailure("No string \(key)")
         return key
     }

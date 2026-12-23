@@ -132,11 +132,12 @@ struct ChildEditView: View {
     @State private var profile = ChildProfile()
     @State private var pickDate = false
     @State private var confirmDelete = false
+    @State private var deleteFailed = false
     @State private var photo: PhotoDraft?
 
     var body: some View {
         ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                LazyVStack(alignment: .leading, spacing: 12) {
                     if let photo {
                         PhotoPickerField(draft: photo, placeholder: AnyView(ChildAvatarPlaceholder(sex: sex, size: 96)))
                             .padding(.top, 8)
@@ -198,10 +199,16 @@ struct ChildEditView: View {
         }
         .alert(L.s("child_delete_confirm", childName(name, sex: sex, case: .genitive, fallback: "child_profile_fallback")), isPresented: $confirmDelete) {
             Button(L.s("delete"), role: .destructive) {
-                if let id = childId { try? app.diary.deleteChild(id) }
-                nav.back()
+                do {
+                    guard let id = childId else { return }
+                    try app.diary.deleteChild(id)
+                    nav.back()
+                } catch { deleteFailed = true }
             }
             Button(L.s("cancel"), role: .cancel) {}
+        }
+        .alert(L.s("storage_delete_error"), isPresented: $deleteFailed) {
+            Button(L.s("ok"), role: .cancel) {}
         }
     }
 }

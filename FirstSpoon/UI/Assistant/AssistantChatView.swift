@@ -202,6 +202,14 @@ private struct AssistantChatView: View {
 
     }
 
+    // При смене диалога chat и turns меняются вместе. Прокручиваем ленту один раз.
+    private struct ScrollTarget: Equatable {
+        let chatID: String?
+        let turnID: String?
+        let answer: String?
+        let limitVisible: Bool
+    }
+
     private var conversation: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -216,10 +224,10 @@ private struct AssistantChatView: View {
                 .padding(.vertical, 12)
             }
             .scrollDismissesKeyboard(.interactively)
-            .onChange(of: turns.last?.id) { _, _ in proxy.scrollTo("assistantBottom", anchor: .bottom) }
-            .onChange(of: limitVisible) { _, _ in proxy.scrollTo("assistantBottom", anchor: .bottom) }
-            .onChange(of: turns.last?.reply?.answer) { _, _ in proxy.scrollTo("assistantBottom", anchor: .bottom) }
-            .onChange(of: chat?.id) { _, _ in proxy.scrollTo("assistantBottom", anchor: .bottom) }
+            .onChange(of: ScrollTarget(chatID: chat?.id, turnID: turns.last?.id,
+                                       answer: turns.last?.reply?.answer, limitVisible: limitVisible)) {
+                proxy.scrollTo("assistantBottom", anchor: .bottom)
+            }
         }
         .onChange(of: limitVisible && quota?.tier == "free", initial: true) {
             if limitVisible && quota?.tier == "free" { Analytics.track(.premiumFeatureLocked(feature: "assistant")) }
@@ -350,6 +358,10 @@ private struct AssistantChatView: View {
                 AssistantThinkingText()
             } else if !blocked {
                 Text(L.s(errorKey(turn.failure))).appText(.bodyMedium).foregroundStyle(AppColors.alert)
+                AppButton(L.s("assistant_edit_question"), kind: .ghost, size: .medium, fill: false) {
+                    editFailedQuestion(turn)
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
                 let startsNewRequest = needsNewRequest(turn.failure)
                 AppButton(L.s(startsNewRequest ? "assistant_send_again" : "assistant_retry"),
                           kind: .soft, size: .medium, fill: false) { retry(turn, newRequest: startsNewRequest) }
@@ -542,6 +554,18 @@ private struct AssistantChatView: View {
         case let status? where status >= 500: .server
         default: .other
         }
+    }
+
+    /// Завершаем старую попытку локально. Отправка отредактированного текста
+    /// только по кнопке, с новым requestId и актуальным контекстом ребёнка.
+    private func editFailedQuestion(_ turn: AssistantTurn) {
+        guard let chat, unfinished?.id == turn.id, !sending, !blocked, currentScope else { return }
+        do {
+            guard try store.stop(turn) else { return }
+            turns = try store.messages(chat)
+            draft = turn.question
+            editing = true
+        } catch { showError = true }
     }
 
     private func retry(_ turn: AssistantTurn, newRequest: Bool) {

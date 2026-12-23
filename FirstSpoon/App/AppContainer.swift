@@ -38,7 +38,8 @@ final class AppContainer {
         self.db = db ?? (try! AppDatabase.makeShared())
         photos = PhotoStore()
         // Файлы фото без ссылки в БД — брошенные черновики (приложение закрыли посреди редактирования).
-        photos.retainOnly(self.db.referencedPhotos())
+        // Если чтение хотя бы одной ссылки не удалось, оставляем все файлы до следующего запуска.
+        if let references = try? self.db.referencedPhotos() { photos.retainOnly(references) }
         session = SessionManager(tokens: tokens)
         api = ApiClient(tokens: tokens)
         auth = AuthRepository(api: api, tokens: tokens, session: session, db: self.db, photos: photos, defaults: defaults)
@@ -48,6 +49,7 @@ final class AppContainer {
         diary = DiaryRepository(db: self.db, activeStore: activeChildStore, photos: photos) { id in
             productCatalog.catalog.productsById[id]
         }
+        productCatalog.didDeleteProduct = { [weak diary] in diary?.reload() }
         onboarding = OnboardingStore(defaults: defaults)
         recommendations = RecommendationRepository(diary: diary, catalog: catalog)
         reminderSettings = ReminderSettings(defaults: defaults)
@@ -69,6 +71,7 @@ final class AppContainer {
             self?.plus.apply(profile)
         }
         auth.onUserDataCleared = { [unowned self] in
+            recommendations.resetSkips()
             assistant = nil
             plus.apply(nil)
             catalog.reload()

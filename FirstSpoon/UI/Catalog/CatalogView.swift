@@ -52,6 +52,8 @@ struct CatalogView: View {
     @Environment(AppContainer.self) private var app
     @Environment(Navigator.self) private var nav
     @Bindable var state: CatalogViewState
+    @ScaledMetric(relativeTo: .body) private var minimumTextWidth: CGFloat = 212
+    @State private var narrow = false
     var pickMode = false
     var onBack: (() -> Void)?
     let onPick: (String) -> Void
@@ -77,12 +79,16 @@ struct CatalogView: View {
                     ForEach(sections, id: \.0.id) { category, rows in
                         if state.categoryID == nil { SectionTitle(category.name).padding(.horizontal, screenPadding) }
                         ForEach(rows) { row in
-                            CatalogItem(row: row) { onPick(row.product.id) }.padding(.horizontal, screenPadding)
+                            CatalogItem(row: row, narrow: narrow) { onPick(row.product.id) }.padding(.horizontal, screenPadding)
                         }
                     }
                 }
                 .padding(.bottom, 32)
         }
+        // У всех строк одна ширина. Учитываем отступы экрана, карточки, картинку, интервалы и шеврон.
+        .onGeometryChange(for: Bool.self) { geometry in
+            geometry.size.width - 2 * screenPadding - 32 - 56 - 32 - 28 < minimumTextWidth
+        } action: { narrow = $0 }
         .onChange(of: state.filter) { Analytics.track(.catalogFilterUsed(filter: state.filter.rawValue)) }
         .task(id: state.query) {
             guard !state.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
@@ -108,13 +114,16 @@ struct CatalogView: View {
 
     private func makeSections() -> [(FirstSpoonCore.Category, [CatalogRow])] {
         let catalog = app.catalog.catalog
-        let progress = FeedingRules.progressByProduct(app.diary.entries, marks: app.diary.marks)
+        let progress = app.diary.progressByProduct
         let needle = state.query.trimmingCharacters(in: .whitespaces).lowercased()
+        let favorites = app.diary.favorites
+        let marks = app.diary.marks
+        let filter = state.filter
         let rows = catalog.products
             .map { CatalogRow(product: $0, progress: progress[$0.id] ?? ProductProgress(productId: $0.id, tries: 0, status: .notTried),
-                              liked: app.diary.favorites.contains($0.id),
-                              markedKnown: app.diary.marks[$0.id] == .known) }
-            .filter { (needle.isEmpty || $0.product.name.lowercased().contains(needle)) && state.filter.matches($0) }
+                              liked: favorites.contains($0.id),
+                              markedKnown: marks[$0.id] == .known) }
+            .filter { (needle.isEmpty || $0.product.name.lowercased().contains(needle)) && filter.matches($0) }
         let byCategory = Dictionary(grouping: rows, by: { (r: CatalogRow) in r.product.categoryId })
         return catalog.categories.filter { state.categoryID == nil || state.categoryID == $0.id }.compactMap { c in byCategory[c.id].map { (c, $0) } }
     }
@@ -122,13 +131,11 @@ struct CatalogView: View {
 
 private struct CatalogItem: View {
     let row: CatalogRow
+    let narrow: Bool
     let onTap: () -> Void
-    @ScaledMetric(relativeTo: .body) private var minimumTextWidth: CGFloat = 212
-    @State private var width: CGFloat = 0
 
     var body: some View {
         let p = row.product
-        let narrow = width - 32 - 56 - 32 - 28 < minimumTextWidth
         let excluded = row.progress.status == .excluded
         ProductCard(productId: p.id, name: p.name, onTap: onTap, liked: row.liked) {
             ProductFacts(product: p, progress: row.progress)
@@ -144,6 +151,5 @@ private struct CatalogItem: View {
                 StatusBadge(status: .excluded, tries: row.progress.tries).frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }

@@ -154,22 +154,41 @@ final class AppDatabase {
         m.registerMigration("v8_assistant_trials") { db in
             try db.alter(table: "assistant_turns") { $0.add(column: "entry_id", .text) }
         }
+        m.registerMigration("v9_deleted_product_marks") { db in
+            try clearDeletedProductMarks(db)
+        }
         return m
     }
 
+    /// Мягкое удаление отметок синхронизируется вместе с удалением своего продукта.
+    static func clearDeletedProductMarks(_ db: Database) throws {
+        let now = nowMillis()
+        try db.execute(sql: """
+            UPDATE child_products SET status = NULL, liked = 0, note = NULL, deleted_at = ?, updated_at = ?
+            WHERE deleted_at IS NULL AND product_id IN (SELECT id FROM custom_products WHERE deleted_at IS NOT NULL)
+            """, arguments: [now, now])
+    }
+
+    static func hasLiveEntries(_ db: Database, productId: String) throws -> Bool {
+        try Bool.fetchOne(db, sql: """
+            SELECT EXISTS (SELECT 1 FROM entries e JOIN children c ON e.child_id = c.id
+            WHERE e.product_id = ? AND e.deleted_at IS NULL AND c.deleted_at IS NULL)
+            """, arguments: [productId]) ?? true
+    }
+
     /// Все имена файлов фото, на которые ссылается БД (дети, свои продукты, пробы).
-    func referencedPhotos() -> Set<String> {
-        (try? dbQueue.read { db -> Set<String> in
+    func referencedPhotos() throws -> Set<String> {
+        try dbQueue.read { db -> Set<String> in
             var names = Set(try String.fetchAll(db, sql: "SELECT photo FROM children WHERE photo IS NOT NULL"))
             names.formUnion(try String.fetchAll(db, sql: "SELECT photo FROM custom_products WHERE photo IS NOT NULL"))
             for json in try String.fetchAll(db, sql: """
                 SELECT photos FROM entries WHERE photos != '[]'
                 UNION SELECT photos FROM recipe_meals WHERE photos != '[]' AND deleted_at IS NULL
                 """) {
-                names.formUnion((try? JSONDecoder().decode([String].self, from: Data(json.utf8))) ?? [])
+                names.formUnion(try JSONDecoder().decode([String].self, from: Data(json.utf8)))
             }
             return names
-        }) ?? []
+        }
     }
 
     /// Жёстко стереть данные пользователя (выход, удаление аккаунта, вход в чужой аккаунт).

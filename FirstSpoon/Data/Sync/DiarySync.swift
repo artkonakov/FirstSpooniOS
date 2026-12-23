@@ -207,6 +207,8 @@ final class DiarySync {
                         }
                     }
                 }
+                try AppDatabase.clearDeletedProductMarks(connection)
+                if connection.changesCount > 0 { didChange = true }
                 var baseline = records
                 for (key, row) in records where !blocked.contains(key) && current[key] != sent[key] {
                     baseline[key] = sent[key] ?? row

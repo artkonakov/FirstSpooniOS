@@ -3,7 +3,7 @@
 /// 1. отметка «аллергия» → `.allergy`;
 /// 2. отметка «исключён» → `.excluded`;
 /// 3. проба с реакцией «Плохо»/«Сомнительно» → `.reaction` (требует внимания);
-/// 4. отметка «уже знаком» или `seriesTarget` проб → `.introduced`;
+/// 4. отметка «уже знаком» или `seriesTarget` дней с пробами → `.introduced`;
 /// 5. 1..2 пробы → `.inProgress`, 0 → `.notTried`.
 /// Цель — `introductionGoal` введённых продуктов.
 public enum FeedingRules {
@@ -23,7 +23,7 @@ public enum FeedingRules {
 
     public static func progressOf(_ productId: String, _ entries: [DiaryEntry], mark: ProductMark? = nil) -> ProductProgress {
         let entries = entries.filter(\.isTrial)
-        let tries = entries.count
+        let tries = Set(entries.map(\.date)).count
         let status: ProductStatus
         if mark == .allergy { status = .allergy }
         else if mark == .excluded { status = .excluded }

@@ -53,8 +53,7 @@ struct AppButton: View {
                     ProgressView().tint(fg)
                 } else {
                     if let icon {
-                        let side: CGFloat = icon == "ic_add_square_fill" ? 30 : 24
-                        Image(icon).resizable().scaledToFit().frame(width: side, height: side).accessibilityHidden(true)
+                        Image(icon).accessibilityHidden(true)
                     }
                     Text(title).appText(size == .large ? .titleMedium : .titleSmall).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }

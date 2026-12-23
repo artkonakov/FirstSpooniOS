@@ -36,7 +36,9 @@ final class ReminderScheduler {
             readyForNewFoods: FeedingReadiness.canOfferNewFoods(FeedingReadiness.current(
                 birthDate: child.birthDate, profile: child.profile,
                 started: FeedingReadiness.started(entries: diary.entries, marks: diary.marks), today: now.toLocalDate())),
-            blockedProducts: Set(catalog.catalog.products.filter { $0.containsKnownAllergen(child.profile.knownAllergens) }.map(\.id))
+            blockedProducts: Set(catalog.catalog.products.filter { $0.containsKnownAllergen(child.profile.knownAllergens) }.map(\.id)),
+            recommendationContext: RecommendationContext(today: now.toLocalDate(), child: child,
+                products: catalog.catalog.products, entries: diary.entries, marks: diary.marks, favorites: diary.favorites)
         )
         return due ? ReminderRules.due(input) : ReminderRules.plan(input)
     }

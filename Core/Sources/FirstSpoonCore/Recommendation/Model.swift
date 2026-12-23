@@ -158,7 +158,7 @@ public final class Facts: @unchecked Sendable {
     /// (новый, в серии или с реакцией). Пробы введённых продуктов день не занимают.
     public let todayBusy: Bool
 
-    public init(_ ctx: RecommendationContext) {
+    public init(_ ctx: RecommendationContext, postponed: Set<String> = []) {
         self.ctx = ctx
         ageMonths = ctx.child.ageMonths(ctx.today)
         progress = FeedingRules.progressByProduct(ctx.entries, marks: ctx.marks)
@@ -194,9 +194,9 @@ public final class Facts: @unchecked Sendable {
         var seen = Set<String>()
         for id in ctx.entries.map(\.productId) + ctx.marks.keys.sorted() where seen.insert(id).inserted { order.append(id) }
         let known = knownAllergens
-        let hasKnownAllergen: (String) -> Bool = { id in byId[id]?.containsKnownAllergen(known) == true }
-        inSeries = order.filter { progress[$0]?.status == .inProgress && !hasKnownAllergen($0) }
-        blockedSeries = Set(order.filter { progress[$0]?.status == .inProgress && hasKnownAllergen($0) })
+        let isBlocked: (String) -> Bool = { id in postponed.contains(id) || byId[id]?.containsKnownAllergen(known) == true }
+        inSeries = order.filter { progress[$0]?.status == .inProgress && !isBlocked($0) }
+        blockedSeries = Set(order.filter { progress[$0]?.status == .inProgress && isBlocked($0) })
 
         let split = Series.split(ctx.entries, marks: ctx.marks, today: ctx.today, blocked: blockedSeries)
         activeSeries = split.active

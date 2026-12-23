@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 3,
  "categories": [
   {
    "id": "vegetables",
@@ -760,8 +760,8 @@
     "en": "Watermelon"
    },
    "description": {
-    "ru": "Маленькие кубики мякоти без косточек. Ориентируйтесь на спелость, мягкость и безопасную нарезку без косточек, жесткой кожицы и круглых форм",
-    "en": "Small flesh cubes without seeds. Focus on ripeness, softness, and safe cutting without pits, tough skin, or round shapes"
+    "ru": "Мягкая мякоть без корки и семечек, нарезанная тонкими ломтиками",
+    "en": "Soft watermelon in thin slices with the rind and all seeds removed"
    },
    "firstServing": {
     "ru": "1 чайная ложка (5 г)",
@@ -817,8 +817,8 @@
     "en": "Blueberry"
    },
    "description": {
-    "ru": "Раздавленные или разрезанные пополам ягоды. Ориентируйтесь на спелость, мягкость и безопасную нарезку без косточек, жесткой кожицы и круглых форм",
-    "en": "Crushed or halved berries. Focus on ripeness, softness, and safe cutting without pits, tough skin, or round shapes"
+    "ru": "Раздавите каждую мягкую ягоду вилкой или протрите через сито",
+    "en": "Flatten each soft berry with a fork or press through a sieve"
    },
    "firstServing": {
     "ru": "1 чайная ложка (5 г)",
@@ -874,8 +874,8 @@
     "en": "Melon"
    },
    "description": {
-    "ru": "Маленькие кубики спелой мякоти без семян. Ориентируйтесь на спелость, мягкость и безопасную нарезку без косточек, жесткой кожицы и круглых форм",
-    "en": "Small cubes of ripe flesh without seeds. Focus on ripeness, softness, and safe cutting without pits, tough skin, or round shapes"
+    "ru": "Тонкие ломтики спелой мягкой дыни без кожуры и семечек",
+    "en": "Thin slices of soft ripe melon without rind or seeds"
    },
    "firstServing": {
     "ru": "1 чайная ложка (5 г)",
@@ -912,8 +912,8 @@
     "en": "Kiwi"
    },
    "description": {
-    "ru": "Маленькие кубики спелой мякоти без сердцевины. Ориентируйтесь на спелость, мягкость и безопасную нарезку без косточек, жесткой кожицы и круглых форм",
-    "en": "Small cubes of ripe flesh without core. Focus on ripeness, softness, and safe cutting without pits, tough skin, or round shapes"
+    "ru": "Мягкая спелая мякоть без кожуры и плотной сердцевины, нарезанная вдоль или мелкими кусочками",
+    "en": "Soft ripe flesh, peeled, cored and sliced lengthwise or finely chopped"
    },
    "firstServing": {
     "ru": "1 чайная ложка (5 г)",
@@ -2097,6 +2097,82 @@
    "firstServing": {
     "ru": "1 чайная ложка (5 г)",
     "en": "1 teaspoon (5 g)"
+   }
+  },
+  {
+   "id": "mango",
+   "category": "fruits-berries",
+   "minAgeMonths": 6,
+   "allergens": [],
+   "sort": 98,
+   "name": {
+    "ru": "Манго",
+    "en": "Mango"
+   },
+   "description": {
+    "ru": "Снимите кожуру, удалите косточку и разомните мягкую мякоть спелого манго вилкой",
+    "en": "Peel a ripe mango, remove the pit and mash the soft flesh with a fork"
+   },
+   "firstServing": {
+    "ru": "Немного на кончике ложки",
+    "en": "A little on the tip of a spoon"
+   }
+  },
+  {
+   "id": "sweet-potato",
+   "category": "vegetables",
+   "minAgeMonths": 6,
+   "allergens": [],
+   "sort": 99,
+   "name": {
+    "ru": "Батат",
+    "en": "Sweet potato"
+   },
+   "description": {
+    "ru": "Очистите батат, сварите до мягкости, разомните в пюре и остудите",
+    "en": "Peel the sweet potato, boil until soft, mash and let it cool"
+   },
+   "firstServing": {
+    "ru": "Немного на кончике ложки",
+    "en": "A little on the tip of a spoon"
+   }
+  },
+  {
+   "id": "turnip",
+   "category": "vegetables",
+   "minAgeMonths": 6,
+   "allergens": [],
+   "sort": 100,
+   "name": {
+    "ru": "Репа",
+    "en": "Turnip"
+   },
+   "description": {
+    "ru": "Очистите репу и сварите до мягкости. Разомните в пюре и остудите",
+    "en": "Peel the turnip and boil until soft. Mash and let it cool"
+   },
+   "firstServing": {
+    "ru": "Немного на кончике ложки",
+    "en": "A little on the tip of a spoon"
+   }
+  },
+  {
+   "id": "fig",
+   "category": "fruits-berries",
+   "minAgeMonths": 6,
+   "allergens": [],
+   "sort": 101,
+   "name": {
+    "ru": "Инжир",
+    "en": "Fig"
+   },
+   "description": {
+    "ru": "Возьмите свежий спелый инжир. Удалите плодоножку и кожицу, разомните мягкую мякоть вилкой",
+    "en": "Use a ripe fresh fig. Remove the stem and skin, then mash the soft flesh with a fork"
+   },
+   "firstServing": {
+    "ru": "Немного на кончике ложки",
+    "en": "A little on the tip of a spoon"
    }
   }
  ]

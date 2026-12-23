@@ -71,7 +71,9 @@ public enum RecommendationEngine {
     }
 
     private static func evaluate(_ ctx: RecommendationContext, config: RecommendationConfig, refusals: [DiaryEntry]) -> RecommendationResult {
-        let facts = Facts(ctx)
+        // Сегодняшний отказ сперва должен завершить день. Блокируем подбор с завтрашнего утра.
+        let postponed = Series.postponed(refusals.filter { $0.date < ctx.today }, trials: ctx.entries, today: ctx.today)
+        let facts = Facts(ctx, postponed: postponed)
         for rule in config.rules {
             if case .gate(let g) = rule, let r = g.decide(facts, config) {
                 return RecommendationResult(r, activeSeries: facts.activeSeries, queued: facts.queued)
@@ -82,7 +84,9 @@ public enum RecommendationEngine {
         var excluded: [Excluded] = []
         var candidates: [Product] = []
         for p in ctx.products {
-            if let reason = filters.lazy.compactMap({ $0.exclude(p, facts, config) }).first {
+            if postponed.contains(p.id) {
+                excluded.append(Excluded(product: p, reason: Reason(.SKIPPED, ["refused"])))
+            } else if let reason = filters.lazy.compactMap({ $0.exclude(p, facts, config) }).first {
                 excluded.append(Excluded(product: p, reason: reason))
             } else {
                 candidates.append(p)
@@ -112,7 +116,8 @@ public enum RecommendationEngine {
                 .map(\.element.reason)
             recommendation = .tryNew(productId: best.product.id, reasons: reasons)
         } else {
-            recommendation = .nothing(reasons: [Reason(.NOTHING_LEFT)])
+            let skipped = excluded.contains { $0.reason.code == .SKIPPED && $0.reason.args.isEmpty }
+            recommendation = .nothing(reasons: [Reason(skipped ? .SKIPPED : .NOTHING_LEFT)])
         }
         return RecommendationResult(recommendation, ranking: ranking, excluded: excluded,
                                     activeSeries: facts.activeSeries, queued: facts.queued)

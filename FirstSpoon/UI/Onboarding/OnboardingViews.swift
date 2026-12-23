@@ -338,13 +338,16 @@ struct OnboardingStepView: View {
     }
 
     private var title: String {
-        if UiLocale.language == .ru, !model.name.isEmpty {
-            let genitive = childName(model.name, sex: model.sex, case: .genitive, fallback: "default_child_name")
-            switch step {
-            case .birthDate: return L.s("onb_birth_title_named", genitive)
-            case .question(.eczema): return L.s("onb_eczema_title_named", genitive)
-            case .solids: return L.s("onb_solids_title_named", childName(model.name, sex: model.sex, case: .dative, fallback: "default_child_name"))
-            default: break
+        // Как в Android, если имя нельзя просклонять, берём вопрос без подстановки.
+        if UiLocale.language == .ru {
+            let nameCase: NameCase = step == .solids ? .dative : .genitive
+            if let name = NameCases.inflect(model.name, sex: model.sex, case: nameCase) {
+                switch step {
+                case .birthDate: return L.s("onb_birth_title_named", name)
+                case .question(.eczema): return L.s("onb_eczema_title_named", name)
+                case .solids: return L.s("onb_solids_title_named", name)
+                default: break
+                }
             }
         }
         guard step == .knownFoods else { return step.texts.0 }
@@ -361,7 +364,7 @@ struct OnboardingStepView: View {
                 let selected = model.selectedGoals.contains(code)
                 let subtitle = key == "nutrition" && !model.name.isEmpty && UiLocale.language == .ru
                     ? L.s("onb_goal_nutrition_subtitle_named",
-                          childName(model.name, sex: model.sex, case: .genitive, fallback: "default_child_name"))
+                          childName(model.name, sex: model.sex, case: .genitive, fallback: "child_name_fallback_gen"))
                     : L.s("onb_goal_" + key + "_subtitle")
                 ChoiceRow(label: L.s("onb_goal_" + key), selected: selected,
                           illustration: key == "nutrition" ? .product("broccoli") : .shared("onboarding_" + key),

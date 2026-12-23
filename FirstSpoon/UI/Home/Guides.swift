@@ -18,10 +18,16 @@ struct Guide: Decodable, Identifiable {
     }()
 }
 
+/// Только неизменяемые иллюстрации из бандла. UIImage(named:) повторно использует
+/// уже загруженные изображения и освобождает их при нехватке памяти.
+private func bundledArt(_ name: String) -> UIImage? {
+    UIImage(named: name + ".webp")
+}
+
 struct SharedArt: View {
     let name: String
     var body: some View {
-        if let file = Bundle.main.path(forResource: name, ofType: "webp"), let image = UIImage(contentsOfFile: file) {
+        if let image = bundledArt(name) {
             Image(uiImage: image).resizable().scaledToFit().accessibilityHidden(true)
         }
     }
@@ -55,8 +61,7 @@ private struct GuideCover: View {
 
     var body: some View {
         Color.clear.overlay {
-            if let file = Bundle.main.url(forResource: guide.cover, withExtension: "webp"),
-               let image = UIImage(contentsOfFile: file.path) {
+            if let image = bundledArt(guide.cover) {
                 Image(uiImage: image).resizable().scaledToFill()
             }
         }.clipped().accessibilityHidden(true)

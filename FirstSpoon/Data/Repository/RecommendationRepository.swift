@@ -18,7 +18,7 @@ final class RecommendationRepository {
         }
     }
     #endif
-    private var skipped: (day: LocalDate, ids: Set<String>) = (.today(), [])
+    private var skipped: (day: LocalDate, byChild: [String: Set<String>]) = (.today(), [:])
     /// Только debug: подменить «сегодня», чтобы прожить сценарий.
     var debugToday: LocalDate?
 
@@ -36,9 +36,9 @@ final class RecommendationRepository {
         guard let child = diary.activeChild, !catalog.base.products.isEmpty else { return nil }
         let today = (debugToday ?? .today()).plusDays(offset)
         return RecommendationEngine.recommend(
-            RecommendationContext(today: today, child: child, products: catalog.base.products, entries: diary.entries,
+            RecommendationContext(today: today, child: child, products: catalog.catalog.products, entries: diary.entries,
                                   marks: diary.marks, favorites: diary.favorites,
-                                  skipped: skipped.day == today ? skipped.ids : []),
+                                  skipped: skipped.day == today ? skipped.byChild[child.id] ?? [] : []),
             config: config
         )
     }
@@ -47,8 +47,15 @@ final class RecommendationRepository {
     func skip(_ productId: String) {
         Analytics.track(.recommendationOther)
         let today = debugToday ?? .today()
-        if skipped.day == today { skipped.ids.insert(productId) } else { skipped = (today, [productId]) }
+        guard let id = diary.activeChild?.id else { return }
+        if skipped.day != today { skipped = (today, [:]) }
+        skipped.byChild[id, default: []].insert(productId)
     }
 
-    func resetSkips() { skipped = (.today(), []) }
+    func showAgain() {
+        guard let id = diary.activeChild?.id else { return }
+        skipped.byChild.removeValue(forKey: id)
+    }
+
+    func resetSkips() { skipped = (.today(), [:]) }
 }

@@ -9,6 +9,7 @@ struct ProductView: View {
     @Environment(Navigator.self) private var nav
     let productId: String
     @State private var confirmDelete = false
+    @State private var deleteFailed = false
 
     private static let marks: [(ProductMark, String, String)] = [
         (.known, "mark_known", "ic_check_circle_fill"), (.allergy, "mark_allergy", "ic_warning_fill"), (.excluded, "mark_excluded", "ic_ban"),
@@ -32,7 +33,8 @@ struct ProductView: View {
         }
         .bottomAction {
             if catalog.productsById[productId] != nil {
-                AppButton(progress.status == .inProgress ? L.s("home_record_try", progress.tries + 1) : L.s("product_record_try"), icon: "ic_add_square_fill") {
+                let nextDay = progress.status == .inProgress && !own.contains { $0.date == .today() }
+                AppButton(nextDay ? L.s("home_record_try", progress.tries + 1) : L.s("product_record_try"), icon: "ic_add_square_fill") {
                     nav.open(.entry(entryId: nil, productId: productId, source: "product"))
                 }
                 .padding(.horizontal, screenPadding)
@@ -62,10 +64,15 @@ struct ProductView: View {
         .alert(L.s("product_delete_custom_confirm", catalog.productsById[productId]?.name ?? ""), isPresented: $confirmDelete) {
             Button(L.s("delete"), role: .destructive) {
                 guard canDelete(catalog) else { return }
-                try? app.catalog.deleteCustomProduct(productId)
-                nav.back()
+                do {
+                    try app.catalog.deleteCustomProduct(productId)
+                    nav.back()
+                } catch { deleteFailed = true }
             }
             Button(L.s("cancel"), role: .cancel) {}
+        }
+        .alert(L.s("storage_delete_error"), isPresented: $deleteFailed) {
+            Button(L.s("ok"), role: .cancel) {}
         }
     }
 
@@ -81,7 +88,7 @@ struct ProductView: View {
         let childAllergies = product.allergenIds
             .filter { child?.profile.knownAllergens.contains($0) == true }
             .compactMap { id in catalog.allergens.first { $0.id == id }?.name.lowercased(with: UiLocale.locale) }
-        VStack(alignment: .leading, spacing: 14) {
+        LazyVStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 18) {
                 ProductThumb(productId: product.id, name: product.name, size: 72)
                 VStack(alignment: .leading, spacing: 10) {

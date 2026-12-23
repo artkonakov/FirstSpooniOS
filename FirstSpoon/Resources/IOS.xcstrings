@@ -307,6 +307,23 @@
         }
       }
     },
+    "assistant_edit_question": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit question"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить вопрос"
+          }
+        }
+      }
+    },
     "assistant_retry": {
       "extractionState": "manual",
       "localizations": {

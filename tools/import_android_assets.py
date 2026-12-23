@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10,<3.15"
+# dependencies = ["fonttools==4.69.1", "skia-pathops==0.9.2"]
+# ///
 """
 Импорт общих ресурсов из Android-проекта в iOS. Руками сгенерированные файлы не править — перезапускать скрипт.
 
-    python3 tools/import_android_assets.py ["~/Documents/Claude/FirstSpoon Android"] [--icon ~/Documents/First-spoon/assets/icon.png]
+    uv run tools/import_android_assets.py ["~/Documents/Claude/FirstSpoon Android"] [--icon ~/Documents/First-spoon/assets/icon.png]
+
+Только иконки интерфейса: uv run tools/import_android_assets.py --icons-only
 
 Что делает:
 - `app/src/main/assets/catalog.json`          → FirstSpoon/Resources/catalog.json
@@ -29,6 +35,9 @@ APP = ROOT / "FirstSpoon" / "Resources"
 
 def main():
     args = [a for a in sys.argv[1:]]
+    icons_only = "--icons-only" in args
+    if icons_only:
+        args.remove("--icons-only")
     recipes_only = "--recipes-only" in args
     if recipes_only:
         args.remove("--recipes-only")
@@ -39,7 +48,10 @@ def main():
         del args[i:i + 2]
     android = Path(args[0]).expanduser() if args else Path.home() / "Documents/Claude/FirstSpoon Android"
     main_src = android / "app/src/main"
-    import_recipes(main_src)
+    if icons_only and (recipes_only or icon):
+        sys.exit("--icons-only нельзя сочетать с --recipes-only или --icon")
+    if not icons_only:
+        import_recipes(main_src)
     if recipes_only:
         keys = lambda key: key.startswith(("recipes_", "recipe_meal_", "diary_record_count#")) or key in {
             "tab_recipes", "export_summary_with_meals", "diary_records_title",
@@ -92,6 +104,10 @@ def main():
     if missing_icons:
         sys.exit("Нет SVG для иконок: " + ", ".join(missing_icons))
 
+    if icons_only:
+        import_icons(APP / "Assets.xcassets/Icons", icon_sources)
+        return
+
     APP.mkdir(parents=True, exist_ok=True)
     shutil.copy(main_src / "assets/catalog.json", APP / "catalog.json")
 
@@ -116,6 +132,7 @@ def main():
     icons_dir = xcassets / "Icons"
     # В Icons также хранятся собственные SVG чата, которых нет в android/icons.
     write_json(icons_dir / "Contents.json", {"info": {"author": "xcode", "version": 1}})
+
     import_icons(icons_dir, icon_sources)
 
     ru = read_strings(main_src / "res/values/strings.xml")
@@ -141,39 +158,72 @@ def main():
     print(f"catalog.json, {count} product images, strings, font{', icon' if icon else ''} → {APP}")
 
 
-def mark_svg(drawable: Path, size: int) -> str:
-    """Xcode растеризует SVG mask. У отметок вырез целиком внутри силуэта — переносим его в сам контур."""
-    group = ET.parse(drawable).getroot().find("group")
-    android = "{http://schemas.android.com/apk/res/android}"
-    shape = group.find("path")
-    outline = shape.attrib[android + "pathData"]
-    stroke = shape.attrib[android + "strokeWidth"]
-    clip = group.find("clip-path").attrib[android + "pathData"]
-    # Android обрезает по прямоугольнику 24×24 с отверстиями. Для evenodd нужны только отверстия.
-    holes = clip.partition("Z")[2]
-    if not holes.startswith("M"):
-        raise ValueError(f"Не найден внутренний контур в {drawable}")
+def flattened_icon(src: Path, size: int) -> str:
+    """Убираем SVG mask до компиляции: Xcode растеризует её отдельно от векторного силуэта."""
+    svg = src.read_text(encoding="utf-8")
+    if "<mask" not in svg:
+        if size == 24:
+            return svg
+        return svg.replace('width="24" height="24"', f'width="{size}" height="{size}"', 1)
+
+    try:
+        import pathops as sk
+        from fontTools.svgLib.path import parse_path
+        from fontTools.pens.svgPathPen import SVGPathPen
+    except ImportError:
+        sys.exit("Для импорта иконок запустите uv run tools/import_android_assets.py")
+
+    root = ET.fromstring(svg)
+    mask = root.find("{*}mask")
+    group = root.find("{*}g")
+    background = mask.find("{*}rect") if mask is not None else None
+    # Формат Android icons/: чёрные пути на белой маске вырезаются только из группы.
+    if (root.get("viewBox") != "0 0 24 24" or len(root.findall("{*}mask")) != 1
+            or len(root.findall("{*}g")) != 1 or group.get("mask") != f"url(#{mask.get('id')})"
+            or background is None or background.attrib != {
+                "width": "24", "height": "24", "fill": "#ffffff", "stroke": "none"
+            }
+            or len(root.findall(".//{*}rect")) != 1
+            or any(el.get("stroke") != "#000000" or el.get("fill") not in ("none", "#000000")
+                   for el in mask.findall("{*}path"))
+            or any("transform" in el.attrib for el in root.iter())
+            or any(el.tag.split("}")[-1] not in ("mask", "svg", "g", "path", "rect") for el in root.iter())):
+        raise ValueError(f"Неподдерживаемая маска иконки: {src}")
+
+    def outline(parent):
+        result = sk.Path()
+        for el in parent.findall("{*}path"):
+            attrs = {**root.attrib, **parent.attrib, **el.attrib}
+            path = sk.Path()
+            parse_path(el.attrib["d"], path.getPen())
+            if attrs.get("fill") != "none":
+                result = sk.op(result, path, sk.PathOp.UNION)
+            if attrs.get("stroke", "none") != "none":
+                path.stroke(float(attrs["stroke-width"]), sk.LineCap.ROUND_CAP, sk.LineJoin.ROUND_JOIN, 4)
+                path.convertConicsToQuads(0.001)
+                result = sk.op(result, path, sk.PathOp.UNION)
+        return result
+
+    cut = sk.op(outline(group), outline(mask), sk.PathOp.DIFFERENCE)
+    # Дополнительные детали вне группы (например, ботва моркови) не маскируются.
+    shape = sk.op(cut, outline(root), sk.PathOp.UNION)
+    pen = SVGPathPen(None, ntos=lambda n: str(round(n, 4)))
+    shape.draw(pen)
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 24 24">\n'
-        f'  <path fill="#000" fill-rule="evenodd" d="{outline}{holes}"/>\n'
-        f'  <path fill="none" stroke="#000" stroke-width="{stroke}" stroke-linejoin="round" d="{outline}"/>\n'
+        f'  <path fill="#000" fill-rule="evenodd" d="{pen.getCommands()}"/>\n'
         '</svg>\n'
     )
 
 
 def import_icons(icons_dir, icon_sources):
-    # Для плиток компилируем SVG сразу в 32 pt. В строках и бейджах остаются исходные 24 pt.
+    # Не увеличиваем 24 pt до размеров кнопки и плиток во время отрисовки.
     tiles = {name + "_32": icon_sources[name] for name in ("ic_ban", "ic_check_circle_fill", "ic_warning_fill")}
     for ic_name, src in {**icon_sources, **tiles}.items():
+        size = 32 if ic_name in tiles else 30 if ic_name == "ic_add_square_fill" else 24
+        svg = flattened_icon(src, size)
         imageset = icons_dir / f"{ic_name}.imageset"
         imageset.mkdir(parents=True, exist_ok=True)
-        svg = src.read_text(encoding="utf-8")
-        base = ic_name.removesuffix("_32")
-        if base in ("ic_check_circle_fill", "ic_warning_fill"):
-            drawable = src.parent.parent / "app/src/main/res/drawable" / f"{base}.xml"
-            svg = mark_svg(drawable, 32 if ic_name != base else 24)
-        elif ic_name.endswith("_32"):
-            svg = svg.replace('width="24" height="24"', 'width="32" height="32"', 1)
         (imageset / f"{ic_name}.svg").write_text(svg, encoding="utf-8")
         write_json(imageset / "Contents.json", {
             "images": [{"filename": f"{ic_name}.svg", "idiom": "universal"}],

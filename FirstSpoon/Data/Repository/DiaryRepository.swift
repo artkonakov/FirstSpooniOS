@@ -20,6 +20,16 @@ final class DiaryRepository {
     /// Меняется при любой записи — удобно для пересчёта производных (напоминания).
     private(set) var version = 0
 
+    // Общая сводка для главной и каталога. Версия меняется и при переключении ребёнка.
+    @ObservationIgnored private var progressCache: (version: Int, values: [String: ProductProgress])?
+    var progressByProduct: [String: ProductProgress] {
+        let current = version
+        if let progressCache, progressCache.version == current { return progressCache.values }
+        let values = FeedingRules.progressByProduct(entries, marks: marks)
+        progressCache = (current, values)
+        return values
+    }
+
     @ObservationIgnored private let db: AppDatabase
     @ObservationIgnored private let activeStore: ActiveChildStore
     @ObservationIgnored let photos: PhotoStore
@@ -123,20 +133,17 @@ final class DiaryRepository {
     /// Мягкое удаление ребёнка; его пробы остаются в базе, но больше не показываются.
     func deleteChild(_ id: String) throws {
         let now = nowMillis()
-        // Фото живут только на устройстве — при удалении ребёнка стираем его фото и фото его проб сразу.
-        photos.delete(getChild(id)?.photo)
-        let entryPhotos = (try? db.dbQueue.read { db in
-            try EntryRecord.filter(sql: "child_id = ?", arguments: [id]).fetchAll(db).flatMap(\.photos)
-        }) ?? []
-        entryPhotos.forEach(photos.delete)
-        let mealPhotos = try db.dbQueue.write { db -> [String] in
-            let files = try RecipeMealRecord.filter(sql: "child_id = ?", arguments: [id]).fetchAll(db).flatMap(\.photos)
+        let removed = try db.dbQueue.write { db -> [String] in
+            var files = try EntryRecord.filter(sql: "child_id = ?", arguments: [id]).fetchAll(db).flatMap(\.photos)
+            files += try RecipeMealRecord.filter(sql: "child_id = ?", arguments: [id]).fetchAll(db).flatMap(\.photos)
+            if let avatar = try ChildRecord.fetchOne(db, key: id)?.photo { files.append(avatar) }
+            try db.execute(sql: "UPDATE entries SET photos = '[]' WHERE child_id = ?", arguments: [id])
             try db.execute(sql: "UPDATE recipe_meals SET photos = '[]' WHERE child_id = ?", arguments: [id])
             try db.execute(sql: "UPDATE children SET deleted_at = ?, updated_at = ?, photo = NULL WHERE id = ?", arguments: [now, now, id])
             try db.execute(sql: "DELETE FROM assistant_chats WHERE child_id = ?", arguments: [id])
             return files
         }
-        mealPhotos.forEach(photos.delete)
+        removed.forEach(photos.delete)
         if activeStore.id == id { activeStore.set(nil) }
         reload()
     }
@@ -152,6 +159,8 @@ final class DiaryRepository {
                                  symptoms: symptoms.map(\.rawValue), note: Self.clean(note),
                                  photos: Array(photos.prefix(DiaryEntry.maxPhotos)), createdAt: now, updatedAt: now)
         try db.dbQueue.write { db in
+            guard try ChildRecord.fetchOne(db, key: childId).map({ $0.deletedAt == nil }) == true else { throw RepositoryError.noActiveChild }
+            try Self.validateProduct(db, productId)
             if let trial {
                 try db.execute(sql: """
                     UPDATE assistant_turns SET entry_id = ? WHERE id = ? AND entry_id IS NULL
@@ -167,11 +176,13 @@ final class DiaryRepository {
         return record.id
     }
 
-    /// Есть ли пробы продукта у любого ребёнка.
+    /// Не удаляем продукт при сбое проверки или если он нужен хотя бы одному действующему профилю.
     func hasEntries(_ productId: String) -> Bool {
-        (try? db.dbQueue.read { db in
-            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM entries WHERE product_id = ? AND deleted_at IS NULL", arguments: [productId])
-        } ?? 0) ?? 0 > 0
+        (try? db.dbQueue.read { try AppDatabase.hasLiveEntries($0, productId: productId) }) ?? true
+    }
+
+    private static func validateProduct(_ db: Database, _ id: String) throws {
+        if try CustomProductRecord.fetchOne(db, key: id)?.deletedAt != nil { throw RepositoryError.invalidProduct }
     }
 
     func getEntry(_ id: String) -> DiaryEntry? {
@@ -242,20 +253,25 @@ final class DiaryRepository {
 
     /// Сохранить изменённую пробу. Ребёнок и дата создания не меняются.
     func updateEntry(_ entry: DiaryEntry) throws {
-        guard var old = try db.dbQueue.read({ try EntryRecord.fetchOne($0, key: entry.id) }) else { return }
-        let reactionChanged = old.reaction != entry.reaction.rawValue
-        old.productId = entry.productId
-        old.date = entry.date.iso
-        old.time = entry.time?.description
-        old.meal = entry.meal?.rawValue
-        old.amount = entry.amount?.rawValue
-        old.reaction = entry.reaction.rawValue
-        old.symptoms = entry.symptoms.map(\.rawValue)
-        old.note = Self.clean(entry.note)
-        let removed = Set(old.photos).subtracting(entry.photos)
-        old.photos = Array(entry.photos.prefix(DiaryEntry.maxPhotos))
-        old.updatedAt = nowMillis()
-        try db.dbQueue.write { try old.update($0) }
+        guard let childId = activeChild?.id else { throw RepositoryError.noActiveChild }
+        let (reactionChanged, removed) = try db.dbQueue.write { db in
+            var old = try Self.ownedEntry(db, entry.id, childId)
+            try Self.validateProduct(db, entry.productId)
+            let reactionChanged = old.reaction != entry.reaction.rawValue
+            old.productId = entry.productId
+            old.date = entry.date.iso
+            old.time = entry.time?.description
+            old.meal = entry.meal?.rawValue
+            old.amount = entry.amount?.rawValue
+            old.reaction = entry.reaction.rawValue
+            old.symptoms = entry.symptoms.map(\.rawValue)
+            old.note = Self.clean(entry.note)
+            let removed = Set(old.photos).subtracting(entry.photos)
+            old.photos = Array(entry.photos.prefix(DiaryEntry.maxPhotos))
+            old.updatedAt = nowMillis()
+            try old.update(db)
+            return (reactionChanged, removed)
+        }
         let food = analyticsFood(entry.productId)
         Analytics.track(.entryUpdated(food: food, meal: entry.meal, amount: entry.amount))
         if reactionChanged { Analytics.track(.entryReactionChanged(food: food)) }
@@ -264,27 +280,43 @@ final class DiaryRepository {
         reload()
     }
 
-    func setReaction(_ entryId: String, _ reaction: Reaction) throws {
-        let original = getEntry(entryId)
-        let now = nowMillis()
-        try db.dbQueue.write {
-            try $0.execute(sql: "UPDATE entries SET reaction = ?, updated_at = ? WHERE id = ?", arguments: [reaction.rawValue, now, entryId])
+    private static func ownedEntry(_ db: Database, _ id: String, _ childId: String) throws -> EntryRecord {
+        guard let row = try EntryRecord.fetchOne(db, key: id), row.deletedAt == nil, row.childId == childId,
+              let owner = try ChildRecord.fetchOne(db, key: childId), owner.deletedAt == nil else {
+            throw RepositoryError.invalidTrial
         }
-        if let original, original.reaction != reaction {
+        return row
+    }
+
+    /// Запись с симптомами меняем только через полную форму, не теряя симптомы по одному нажатию.
+    @discardableResult
+    func setReaction(_ entryId: String, _ reaction: Reaction) throws -> Bool {
+        guard let childId = activeChild?.id else { throw RepositoryError.noActiveChild }
+        let original = try db.dbQueue.write { db -> EntryRecord? in
+            let row = try Self.ownedEntry(db, entryId, childId)
+            guard row.symptoms.isEmpty, row.toDomain().isTrial else { return nil }
+            try db.execute(sql: "UPDATE entries SET reaction = ?, updated_at = ? WHERE id = ?", arguments: [reaction.rawValue, nowMillis(), entryId])
+            return row
+        }
+        guard let original else { return false }
+        if original.reaction != reaction.rawValue {
             Analytics.track(.entryReactionChanged(food: analyticsFood(original.productId)))
         }
         reload()
+        return true
     }
 
     /// Мягкое удаление: запись скрывается, но остаётся для будущей синхронизации.
     func deleteEntry(_ entryId: String) throws {
+        guard let childId = activeChild?.id else { throw RepositoryError.noActiveChild }
         let now = nowMillis()
-        let original = try? db.dbQueue.read { try EntryRecord.fetchOne($0, key: entryId) }
-        let files = original?.photos ?? []
-        try db.dbQueue.write { try $0.execute(sql: "UPDATE entries SET deleted_at = ?, updated_at = ?, photos = '[]' WHERE id = ?", arguments: [now, now, entryId]) }
-        // Мягкое удаление записи, но фото живут только на устройстве — стираем их сразу.
-        files.forEach(photos.delete)
-        if let original, original.deletedAt == nil { Analytics.track(.entryDeleted(food: analyticsFood(original.productId))) }
+        let original = try db.dbQueue.write { db in
+            let row = try Self.ownedEntry(db, entryId, childId)
+            try db.execute(sql: "UPDATE entries SET deleted_at = ?, updated_at = ?, photos = '[]' WHERE id = ?", arguments: [now, now, entryId])
+            return row
+        }
+        original.photos.forEach(photos.delete)
+        Analytics.track(.entryDeleted(food: analyticsFood(original.productId)))
         reload()
     }
 
@@ -325,6 +357,7 @@ final class DiaryRepository {
     private static func updateProductRow(_ db: Database, childId: String, productId: String, now: Int64,
                                          onlyIf: (ChildProductRecord) -> Bool = { _ in true },
                                          _ change: (inout ChildProductRecord) -> Void) throws -> Bool {
+        try validateProduct(db, productId)
         var row = try ChildProductRecord.fetchOne(db, key: ["child_id": childId, "product_id": productId])
             ?? ChildProductRecord(childId: childId, productId: productId, status: nil, liked: false, note: nil, createdAt: now, updatedAt: now)
         guard onlyIf(row) else { return false }
@@ -341,4 +374,4 @@ final class DiaryRepository {
     }
 }
 
-enum RepositoryError: Error { case noActiveChild, invalidMeal, invalidTrial }
+enum RepositoryError: Error { case noActiveChild, invalidMeal, invalidTrial, invalidProduct }

@@ -29,6 +29,7 @@ final class CatalogRepository {
     private(set) var base: Catalog = .empty
 
     @ObservationIgnored private let db: AppDatabase
+    @ObservationIgnored var didDeleteProduct: (() -> Void)?
     @ObservationIgnored private let source: CatalogSource
     @ObservationIgnored let photos: PhotoStore
 
@@ -94,12 +95,18 @@ final class CatalogRepository {
 
     func deleteCustomProduct(_ id: String) throws {
         let now = nowMillis()
-        photos.delete(catalog.productsById[id]?.photo)
-        let removed = try db.dbQueue.write { db in
+        let removed = try db.dbQueue.write { db -> CustomProductRecord? in
+            guard let row = try CustomProductRecord.fetchOne(db, key: id), row.deletedAt == nil else { return nil }
+            guard try !AppDatabase.hasLiveEntries(db, productId: id) else { throw RepositoryError.invalidProduct }
             try db.execute(sql: "UPDATE custom_products SET deleted_at = ?, updated_at = ?, photo = NULL WHERE id = ? AND deleted_at IS NULL", arguments: [now, now, id])
-            return db.changesCount > 0
+            try AppDatabase.clearDeletedProductMarks(db)
+            return row
         }
-        if removed { Analytics.track(.customProductDeleted) }
+        if let removed {
+            photos.delete(removed.photo)
+            Analytics.track(.customProductDeleted)
+        }
         reload()
+        didDeleteProduct?()
     }
 }

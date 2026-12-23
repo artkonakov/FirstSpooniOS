@@ -20,10 +20,14 @@ public struct ReminderInput: Sendable {
     public var blockedProducts: Set<String>
     /// Малыш готов к прикорму (`FeedingReadiness.canOfferNewFoods`) — иначе «Начнём прикорм?» не шлём.
     public var readyForNewFoods: Bool
+    /// Для отказа сверяем доступность продукта с движком, если передан полный контекст.
+    public var recommendationContext: RecommendationContext?
 
     public init(now: LocalDateTime, enabled: Bool, onboardedAt: LocalDateTime?, childName: String,
                 entries: [DiaryEntry], marks: [String: ProductMark], productNames: [String: String],
-                readyForNewFoods: Bool = true, blockedProducts: Set<String> = []) {
+                readyForNewFoods: Bool = true, blockedProducts: Set<String> = [],
+                recommendationContext: RecommendationContext? = nil) {
+        self.recommendationContext = recommendationContext
         self.blockedProducts = blockedProducts
         self.now = now; self.enabled = enabled; self.onboardedAt = onboardedAt; self.childName = childName
         self.entries = entries; self.marks = marks; self.productNames = productNames
@@ -85,8 +89,28 @@ public enum ReminderRules {
     private static func candidates(_ input: ReminderInput) -> [PlannedReminder] {
         guard input.enabled, input.readyForNewFoods else { return [] }
         var input = input
+        let today = input.now.toLocalDate()
+        let refusals = input.entries.filter { !$0.isTrial }
         input.entries = input.entries.filter(\.isTrial)
-        return [firstEntry(input), continueSeries(input)].compactMap { $0 }
+        let before = FeedingRules.progressByProduct(input.entries.filter { $0.date < today }, marks: input.marks)
+        var finished = input.entries.contains { $0.date == today && before[$0.productId]?.status != .introduced }
+        if !finished && refusals.contains(where: { $0.date == today }) {
+            if var context = input.recommendationContext {
+                context.today = today
+                if case .done = RecommendationEngine.recommend(context, config: Strategies.config()).recommendation { finished = true }
+            } else {
+                let active = Series.split(input.entries, marks: input.marks, today: today, blocked: input.blockedProducts).active
+                finished = refusals.contains {
+                    $0.date == today && !input.blockedProducts.contains($0.productId) &&
+                    (active == $0.productId || (active == nil && before[$0.productId] == nil))
+                }
+            }
+        }
+        input.blockedProducts.formUnion(Series.postponed(refusals, trials: input.entries, today: today))
+        let tomorrow = today.plusDays(1).atTime(morning)
+        return [firstEntry(input), continueSeries(input)].compactMap { $0 }.map { item in
+            finished && item.fireAt.date <= today ? item.at(tomorrow) : item
+        }
     }
 
     private static func firstEntry(_ input: ReminderInput) -> PlannedReminder? {

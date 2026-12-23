@@ -25,7 +25,8 @@ private struct AssistantEntry: View {
             HStack(spacing: 12) {
                 Image("ic_sparkles").resizable().scaledToFit().frame(width: 24, height: 24).foregroundStyle(AppColors.primary)
                 Text(L.s("assistant_tab_entry")).appText(.bodyLarge).foregroundStyle(AppColors.inkMuted)
-                Spacer()
+                    .lineLimit(1).truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }.padding(.horizontal, 18).frame(minHeight: 54)
                 .background(AppColors.surface, in: Capsule())
                 .overlay(Capsule().strokeBorder(AppColors.line, lineWidth: 1))

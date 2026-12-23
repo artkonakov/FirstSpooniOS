@@ -20,7 +20,7 @@ struct SettingsView: View {
         let email: String? = { if case .loggedIn(let e) = app.session.state { return e } else { return nil } }()
         let anonymous = email == nil
         ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                LazyVStack(alignment: .leading, spacing: 12) {
                     SectionTitle(L.s("settings_notifications"))
                     SwitchRow(title: L.s("settings_reminders"), subtitle: L.s("settings_reminders_hint"),
                               isOn: Binding(get: { app.reminderSettings.enabled }, set: { app.reminderSettings.setEnabled($0) }))

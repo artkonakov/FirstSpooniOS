@@ -86,13 +86,13 @@ struct MenuProgress: View {
 }
 
 struct DashboardProgress: View {
+    let known: Set<String>
+    let active: String?
     @Environment(AppContainer.self) private var app
     @Environment(Navigator.self) private var nav
 
     var body: some View {
-        let progress = FeedingRules.progressByProduct(app.diary.entries, marks: app.diary.marks)
-        let known = Set(progress.values.filter { $0.status == .introduced }.map(\.productId))
-        let groups = MenuGroup.make(app.catalog.catalog, known: known, active: app.recommendations.result?.activeSeries, grouped: true)
+        let groups = MenuGroup.make(app.catalog.catalog, known: known, active: active, grouped: true)
         AppCard(onTap: { Analytics.track(.statsOpened); nav.open(.stats) }) {
             HStack {
                 VStack(alignment: .leading) {

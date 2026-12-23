@@ -5,6 +5,7 @@ import FirstSpoonCore
 /// Черновик пробы: новая (`entryId` = nil) или редактирование существующей.
 @MainActor @Observable
 final class EntryViewModel {
+    let owner: Child?
     var entryId: String?
     var date = LocalDate.today()
     var time = LocalDateTime.now().time
@@ -27,13 +28,19 @@ final class EntryViewModel {
         initialSource = source
         self.diary = diary
         self.productId = productId
-        let existing = entryId.flatMap { diary.getEntry($0) }
+        let existing = entryId.flatMap { id in diary.entries.first { $0.id == id } }
+        owner = entryId == nil || existing != nil ? diary.activeChild : nil
         if let e = existing {
             self.entryId = e.id; date = e.date; time = e.time ?? LocalTime(12, 0); self.productId = e.productId
             meal = e.meal; amount = e.amount; reaction = e.reaction == .unknown ? nil : e.reaction
             symptoms = Set(e.symptoms); note = e.note ?? ""
         }
         photos = EntryPhotosDraft(store: diary.photos, original: existing?.photos ?? [])
+    }
+
+    var ownsDraft: Bool {
+        guard let owner, owner.id == diary.activeChild?.id else { return false }
+        return entryId.map { id in diary.entries.contains { $0.id == id } } ?? true
     }
 
     var isEditing: Bool { entryId != nil }
@@ -45,7 +52,7 @@ final class EntryViewModel {
 
     /// true — сохранено, экран закрывается.
     func save(trial: AssistantTrial? = nil) -> Bool {
-        guard let productId, !saving, !photos.processing else { return false }
+        guard ownsDraft, let productId, !completed, !saving, !photos.processing else { return false }
         saving = true
         let r: Reaction = amount == .refused ? .unknown : reaction ?? .unknown
         // Симптомы имеют смысл только при «Сомнительно»/«Плохо»: при смене реакции не храним старые.
@@ -70,10 +77,14 @@ final class EntryViewModel {
         }
     }
 
-    func delete() {
-        guard let entryId else { return }
-        completed = true
-        try? diary.deleteEntry(entryId)
+    func delete() -> Bool {
+        guard ownsDraft, let entryId else { return false }
+        do {
+            try diary.deleteEntry(entryId)
+            completed = true
+            photos.discard()
+            return true
+        } catch { return false }
     }
 }
 
@@ -85,6 +96,7 @@ struct EntryView: View {
     let productId: String?
     let source: String
     var trial: AssistantTrial?
+    @State private var failure: String?
     @State private var stale = false
     @State private var model: EntryViewModel?
     @State private var pickProduct = false
@@ -93,13 +105,30 @@ struct EntryView: View {
 
     var body: some View {
         ZStack {
-            if let model { form(model) }
+            if let model {
+                if model.ownsDraft {
+                    form(model)
+                } else {
+                    VStack(spacing: 16) {
+                        if let owner = model.owner, app.diary.children.contains(where: { $0.id == owner.id }),
+                           owner.id != app.diary.activeChild?.id {
+                            Text(L.s("storage_wrong_child")).appText(.titleMedium)
+                            AppButton(L.s("storage_return_child", owner.name)) { app.diary.selectChild(owner.id) }
+                        } else {
+                            Text(L.s("storage_owner_missing")).appText(.bodyLarge)
+                            AppButton(L.s("back")) { nav.back() }
+                        }
+                    }
+                    .multilineTextAlignment(.center)
+                    .padding(screenPadding)
+                }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .bottomAction {
-            if let model {
+            if let model, model.ownsDraft {
                 AppButton(L.s(model.isEditing ? "entry_save_changes" : "entry_save"),
-                          enabled: model.productId != nil && !model.photos.processing, loading: model.saving || model.photos.processing) {
+                          enabled: model.productId.flatMap { app.catalog.catalog.productsById[$0] } != nil && !model.photos.processing, loading: model.saving || model.photos.processing) {
                     if let trial, !trial.matches(app) || model.productId != trial.product || model.date != trial.day {
                         Analytics.track(.entrySaveFailed(source: source))
                         stale = true
@@ -108,7 +137,7 @@ struct EntryView: View {
                     if model.save(trial: trial) {
                         nav.back()
                         if trial == nil && !model.isEditing { app.offerHandoff(after: model) }
-                    }
+                    } else { failure = "storage_save_error" }
                 }
                 .padding(.horizontal, screenPadding)
                 .padding(.vertical, 12)
@@ -117,7 +146,7 @@ struct EntryView: View {
         .appScreen()
         .navigationTitle(L.s(entryId != nil ? "entry_edit_title" : "entry_title"))
         .toolbar {
-            if model?.isEditing == true {
+            if model?.isEditing == true && model?.ownsDraft == true {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .destructive) { confirmDelete = true } label: {
                         Image("ic_trash").resizable().scaledToFit().frame(width: 24, height: 24).foregroundStyle(AppColors.alert)
@@ -139,11 +168,10 @@ struct EntryView: View {
             }
             model = m
         }
-        // Ушли без «Сохранить» — снимки, выбранные на этом экране, не нужны.
+        // Вкладка может исчезнуть временно. Незавершённый импорт и фото принадлежат черновику.
         .onDisappear {
             ReminderInbox.shared.editing = false
             if let model, !model.completed { Analytics.track(.entryFormAbandoned(source: model.source)) }
-            model?.photos.discard()
         }
         .sheet(isPresented: $pickProduct) {
             ProductPicker { id in model?.productId = id; pickProduct = false } onClose: { pickProduct = false }
@@ -155,8 +183,13 @@ struct EntryView: View {
             Button(L.s("back")) { nav.back() }
         }
         .alert(L.s("entry_delete_confirm"), isPresented: $confirmDelete) {
-            Button(L.s("delete"), role: .destructive) { model?.delete(); nav.back() }
+            Button(L.s("delete"), role: .destructive) {
+                if model?.delete() == true { nav.back() } else { failure = "storage_delete_error" }
+            }
             Button(L.s("cancel"), role: .cancel) {}
+        }
+        .alert(failure.map { L.s($0) } ?? "", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+            Button(L.s("ok"), role: .cancel) {}
         }
     }
 
@@ -165,6 +198,9 @@ struct EntryView: View {
         let product = model.productId.flatMap { app.catalog.catalog.productsById[$0] }
         return ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                if app.diary.children.count > 1, let owner = model.owner {
+                    Text(owner.name).appText(.titleMedium).foregroundStyle(AppColors.ink)
+                }
                 section("entry_product") {
                     if let product {
                         ProductCard(productId: product.id, name: product.name,

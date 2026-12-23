@@ -1,6 +1,26 @@
 /// Одна серия за раз (Android `docs/product-rules.md` «Серия: одна за раз», решение А1). Порт Android `Series.kt`.
 /// Общая логика для движка рекомендаций (`Facts`) и напоминаний (`ReminderRules`) — чтобы они не расходились.
 public enum Series {
+    /// Два отказа после последней пробы откладывают предложение до даты второго отказа + 7.
+    /// Реальная проба за дату важнее отказа. Удаление и правка записей пересчитывают срок.
+    static func postponed(_ refusals: [DiaryEntry], trials: [DiaryEntry], today: LocalDate) -> Set<String> {
+        guard refusals.count >= 2 else { return [] }
+        let lastTrial = Dictionary(grouping: trials, by: \.productId).compactMapValues { $0.map(\.date).max() }
+        var result = Set<String>()
+        for (id, rows) in Dictionary(grouping: refusals, by: \.productId) {
+            var first = false
+            var until: LocalDate?
+            for day in rows.map(\.date).sorted() where day <= today {
+                if let last = lastTrial[id], day <= last { continue }
+                if let until, day < until { continue }
+                if first { until = day.plusDays(7) }
+                first.toggle()
+            }
+            if let until, today < until { result.insert(id) }
+        }
+        return result
+    }
+
     public struct Split: Hashable, Sendable {
         public let active: String?
         public let queued: [String]
